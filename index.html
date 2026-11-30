@@ -1,0 +1,3625 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description" content="Système de progression façon RPG : quêtes, entraînement réel, grimoire de l'énergie et combats.">
+    <meta name="theme-color" content="#0a0e27">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Awakening">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/svg+xml" href="icon.svg">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Poppins:wght@300;400;500;600;700&family=Playfair+Display:wght@700&display=swap">
+    <title>Awakening</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            background: #0a0e27;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-text-size-adjust: 100%;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-attachment: fixed;
+            /* Encoche et barre d'accueil des téléphones en mode application */
+            padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+            background: linear-gradient(135deg, #0a0e27 0%, #1a0f3f 50%, #0d1b3d 100%);
+            color: #e0e0e0;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        /* Fond animé */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at 20% 50%, rgba(127, 119, 221, 0.1) 0%, transparent 50%),
+                        radial-gradient(ellipse at 80% 80%, rgba(33, 150, 243, 0.1) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* Header épique */
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+            animation: slideDown 0.8s ease-out;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .header h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 3.5rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, #7f77dd 0%, #2196f3 50%, #4caf50 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+            text-shadow: 0 0 30px rgba(127, 119, 221, 0.5);
+            letter-spacing: 2px;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            color: #64b5f6;
+            font-weight: 300;
+            letter-spacing: 1px;
+        }
+
+        /* Navigation tabs */
+        .nav-tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            border-bottom: 2px solid rgba(127, 119, 221, 0.3);
+            overflow-x: auto;
+            padding-bottom: 1rem;
+            animation: slideUp 0.6s ease-out 0.1s backwards;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .nav-tab {
+            padding: 0.75rem 1.5rem;
+            background: transparent;
+            border: 2px solid rgba(127, 119, 221, 0.3);
+            color: #b3b3ff;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.95rem;
+            border-radius: 8px 8px 0 0;
+            transition: all 0.3s;
+            white-space: nowrap;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .nav-tab:hover {
+            background: rgba(127, 119, 221, 0.2);
+            border-color: #7f77dd;
+            color: #fff;
+            transform: translateY(-2px);
+        }
+
+        .nav-tab.active {
+            background: rgba(127, 119, 221, 0.3);
+            border-color: #7f77dd;
+            color: #fff;
+            box-shadow: 0 0 20px rgba(127, 119, 221, 0.5);
+        }
+
+        /* Tabs content */
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* Grid layouts */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .grid.double {
+            grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr));
+        }
+
+        /* Cards */
+        .card {
+            background: linear-gradient(135deg, rgba(20, 20, 40, 0.8) 0%, rgba(30, 20, 50, 0.8) 100%);
+            border: 2px solid rgba(127, 119, 221, 0.3);
+            border-radius: 12px;
+            padding: 1.5rem;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(127, 119, 221, 0.1), transparent);
+            transition: left 0.5s;
+        }
+
+        .card:hover {
+            border-color: #7f77dd;
+            background: linear-gradient(135deg, rgba(30, 20, 50, 0.9) 0%, rgba(40, 20, 60, 0.9) 100%);
+            box-shadow: 0 0 30px rgba(127, 119, 221, 0.4);
+            transform: translateY(-5px);
+        }
+
+        .card:hover::before {
+            left: 100%;
+        }
+
+        .card-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            color: #7f77dd;
+            font-family: 'Orbitron', sans-serif;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Stats */
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid rgba(127, 119, 221, 0.2);
+        }
+
+        .stat-label {
+            font-size: 0.95rem;
+            color: #b0b0d0;
+            font-weight: 500;
+        }
+
+        .stat-value {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #7f77dd;
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        /* Progress bars */
+        .progress-container {
+            margin: 1rem 0;
+        }
+
+        .progress-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+            font-size: 0.85rem;
+            color: #b0b0d0;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 12px;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 6px;
+            overflow: hidden;
+            border: 1px solid rgba(127, 119, 221, 0.2);
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #7f77dd, #2196f3);
+            border-radius: 6px;
+            transition: width 0.5s ease-out;
+            position: relative;
+        }
+
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            animation: shimmer 2s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        /* Level display */
+        .level-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #7f77dd, #2196f3);
+            padding: 0.75rem 1.5rem;
+            border-radius: 50px;
+            font-size: 1.3rem;
+            font-weight: 700;
+            font-family: 'Orbitron', sans-serif;
+            color: #fff;
+            margin-bottom: 1rem;
+        }
+
+        /* Quêtes */
+        .quest-item {
+            background: rgba(40, 30, 60, 0.6);
+            border-left: 4px solid #7f77dd;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            border-radius: 8px;
+            transition: all 0.3s;
+            display: flex;
+            gap: 1rem;
+            align-items: flex-start;
+        }
+
+        .quest-item:hover {
+            background: rgba(50, 40, 70, 0.8);
+            border-left-color: #2196f3;
+        }
+
+        .quest-item.completed {
+            opacity: 0.5;
+            text-decoration: line-through;
+        }
+
+        .quest-checkbox {
+            width: 24px;
+            height: 24px;
+            cursor: pointer;
+            accent-color: #7f77dd;
+            flex-shrink: 0;
+            margin-top: 0.25rem;
+        }
+
+        .quest-content {
+            flex: 1;
+        }
+
+        .quest-title {
+            font-weight: 600;
+            color: #e0e0e0;
+            margin-bottom: 0.25rem;
+        }
+
+        .quest-reward {
+            font-size: 0.85rem;
+            color: #4caf50;
+        }
+
+        .quest-xp {
+            color: #ffc107;
+        }
+
+        /* Essences */
+        .essence-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .essence-card {
+            border-left: 5px solid;
+            padding: 1.5rem;
+            border-radius: 8px;
+            background: rgba(30, 20, 50, 0.6);
+        }
+
+        .essence-nen { border-left-color: #ff9800; }
+        .essence-ki { border-left-color: #2196f3; }
+        .essence-grace { border-left-color: #4caf50; }
+        .essence-esoteric { border-left-color: #e91e63; }
+
+        .essence-icon {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .essence-name {
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            color: #fff;
+        }
+
+        .essence-desc {
+            font-size: 0.9rem;
+            color: #b0b0d0;
+            line-height: 1.5;
+            margin-bottom: 1rem;
+        }
+
+        /* Abilities */
+        .ability-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1rem;
+        }
+
+        .ability-card {
+            background: rgba(40, 30, 60, 0.7);
+            border: 2px solid rgba(127, 119, 221, 0.3);
+            border-radius: 8px;
+            padding: 1rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .ability-card:hover:not(.locked) {
+            background: rgba(50, 40, 70, 0.9);
+            border-color: #7f77dd;
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(127, 119, 221, 0.4);
+        }
+
+        .ability-card.locked {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .ability-name {
+            font-weight: 600;
+            color: #7f77dd;
+            margin-bottom: 0.5rem;
+        }
+
+        .ability-level {
+            font-size: 0.85rem;
+            color: #b0b0d0;
+        }
+
+        .ability-lock {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            font-size: 1.2rem;
+            opacity: 0.7;
+        }
+
+        /* Input fields */
+        .input-group {
+            display: flex;
+            gap: 0.75rem;
+            margin-top: 1rem;
+        }
+
+        .input-group input {
+            min-width: 0;
+            flex: 1;
+            padding: 0.75rem;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(127, 119, 221, 0.3);
+            color: #e0e0e0;
+            border-radius: 6px;
+            font-family: 'Poppins', sans-serif;
+            font-size: 0.95rem;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #7f77dd;
+            background: rgba(0, 0, 0, 0.5);
+        }
+
+        .input-group button {
+            padding: 0.75rem 1.5rem;
+            background: linear-gradient(135deg, #7f77dd, #2196f3);
+            border: none;
+            color: #fff;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-size: 0.9rem;
+        }
+
+        .input-group button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 20px rgba(127, 119, 221, 0.5);
+        }
+
+        /* Stats showcase */
+        .stats-showcase {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 1rem;
+            margin: 1rem 0;
+        }
+
+        .stat-showcase-item {
+            background: rgba(40, 30, 60, 0.8);
+            border: 1px solid rgba(127, 119, 221, 0.3);
+            padding: 1rem;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #7f77dd;
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        .stat-name {
+            font-size: 0.85rem;
+            color: #b0b0d0;
+            margin-top: 0.5rem;
+        }
+
+        /* Essences bars */
+        .essence-progress {
+            margin: 1rem 0;
+        }
+
+        .essence-progress-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        .essence-progress-label .level {
+            color: #7f77dd;
+            font-weight: 700;
+        }
+
+        /* Phase badges */
+        .phase-badge {
+            display: inline-block;
+            background: rgba(127, 119, 221, 0.3);
+            border: 1px solid #7f77dd;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            color: #7f77dd;
+            margin-bottom: 1rem;
+            font-weight: 600;
+        }
+
+        /* Section title */
+        .section-title {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #7f77dd;
+            margin-top: 2rem;
+            margin-bottom: 1rem;
+            border-bottom: 2px solid rgba(127, 119, 221, 0.3);
+            padding-bottom: 0.5rem;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .grid {
+                grid-template-columns: 1fr;
+            }
+
+            .nav-tabs {
+                gap: 0.5rem;
+            }
+
+            .container {
+                padding: 1.25rem 16px;
+            }
+
+            .card {
+                padding: 1.25rem;
+            }
+        }
+
+        @media (max-width: 420px) {
+            .header h1 {
+                font-size: 1.55rem;
+                letter-spacing: 1px;
+            }
+        }
+
+        /* Unlock popup */
+        .unlock-popup {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, #1a0f2e, #0f0f1e);
+            border: 2px solid #7f77dd;
+            border-radius: 12px;
+            padding: 2rem;
+            z-index: 1000;
+            text-align: center;
+            box-shadow: 0 0 40px rgba(127, 119, 221, 0.6);
+            display: none;
+            animation: popIn 0.5s ease-out;
+        }
+
+        @keyframes popIn {
+            from {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.8);
+            }
+            to {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1);
+            }
+        }
+
+        .unlock-popup.show {
+            display: block;
+        }
+
+        .unlock-popup h2 {
+            color: #7f77dd;
+            margin-bottom: 1rem;
+            font-size: 1.8rem;
+        }
+
+        .unlock-popup p {
+            color: #b0b0d0;
+            margin-bottom: 1.5rem;
+        }
+
+        .unlock-popup button {
+            padding: 0.75rem 2rem;
+            background: linear-gradient(135deg, #7f77dd, #2196f3);
+            border: none;
+            color: #fff;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 999;
+            display: none;
+        }
+
+        .overlay.show {
+            display: block;
+        }
+
+        /* Barres de défilement assorties au thème */
+        html {
+            scrollbar-color: rgba(127, 119, 221, 0.6) rgba(10, 14, 39, 0.6);
+        }
+
+        .nav-tabs {
+            scrollbar-width: thin;
+            scrollbar-color: rgba(127, 119, 221, 0.6) transparent;
+        }
+
+        ::-webkit-scrollbar {
+            width: 10px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(10, 14, 39, 0.6);
+        }
+
+        .nav-tabs::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(90deg, #7f77dd, #2196f3);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(90deg, #9d97ff, #42a5f5);
+        }
+
+        ::-webkit-scrollbar-button {
+            display: none;
+        }
+
+        /* ===== GRIMOIRE ===== */
+        .grimoire-intro {
+            color: #b0b0d0;
+            line-height: 1.7;
+        }
+
+        .grimoire-intro p + p {
+            margin-top: 0.75rem;
+        }
+
+        .grimoire-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 1rem;
+            margin-top: 1.25rem;
+        }
+
+        .chapter {
+            margin-bottom: 2rem;
+        }
+
+        .chapter-header {
+            display: flex;
+            align-items: baseline;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid rgba(127, 119, 221, 0.25);
+        }
+
+        .chapter-num {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.8rem;
+            letter-spacing: 2px;
+            padding: 0.2rem 0.6rem;
+            border-radius: 4px;
+            border: 1px solid currentColor;
+        }
+
+        .chapter-name {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.2rem;
+            color: #fff;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .chapter-sub {
+            color: #8a8ab0;
+            font-size: 0.9rem;
+        }
+
+        .lesson {
+            background: linear-gradient(135deg, rgba(20, 20, 40, 0.8) 0%, rgba(30, 20, 50, 0.8) 100%);
+            border: 1px solid rgba(127, 119, 221, 0.25);
+            border-left: 4px solid var(--chapter-color, #7f77dd);
+            border-radius: 10px;
+            margin-bottom: 0.75rem;
+            overflow: hidden;
+        }
+
+        .lesson.locked summary {
+            opacity: 0.6;
+        }
+
+        .lesson summary {
+            list-style: none;
+            cursor: pointer;
+            padding: 1rem 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .lesson summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .lesson summary:hover {
+            background: rgba(127, 119, 221, 0.08);
+        }
+
+        .lesson-index {
+            flex-shrink: 0;
+            width: 2.2rem;
+            height: 2.2rem;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            font-size: 0.85rem;
+            color: #fff;
+            background: rgba(127, 119, 221, 0.25);
+            border: 1px solid var(--chapter-color, #7f77dd);
+        }
+
+        .lesson.mastered .lesson-index {
+            background: var(--chapter-color, #7f77dd);
+        }
+
+        .lesson-head {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .lesson-title {
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .lesson-meta {
+            font-size: 0.8rem;
+            color: #8a8ab0;
+            margin-top: 0.2rem;
+        }
+
+        .lesson-meta .done-today {
+            color: #4caf50;
+        }
+
+        .lesson-chevron {
+            color: #7f77dd;
+            transition: transform 0.3s;
+            flex-shrink: 0;
+        }
+
+        .lesson[open] .lesson-chevron {
+            transform: rotate(90deg);
+        }
+
+        .lesson-body {
+            padding: 0 1.25rem 1.25rem;
+            color: #c4c4e0;
+            line-height: 1.7;
+        }
+
+        .lesson-body h4 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.85rem;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: var(--chapter-color, #7f77dd);
+            margin: 1.25rem 0 0.5rem;
+        }
+
+        .lesson-body ol {
+            padding-left: 1.4rem;
+        }
+
+        .lesson-body li {
+            margin-bottom: 0.4rem;
+        }
+
+        .lesson-body em {
+            color: #d8d4ff;
+        }
+
+        .lesson-note {
+            margin-top: 1rem;
+            padding: 0.85rem 1rem;
+            border-radius: 8px;
+            font-size: 0.92rem;
+        }
+
+        .lesson-note strong {
+            display: block;
+            margin-bottom: 0.25rem;
+        }
+
+        .note-feel {
+            background: rgba(33, 150, 243, 0.08);
+            border: 1px solid rgba(33, 150, 243, 0.3);
+        }
+
+        .note-feel strong { color: #64b5f6; }
+
+        .note-reality {
+            background: rgba(76, 175, 80, 0.08);
+            border: 1px solid rgba(76, 175, 80, 0.3);
+        }
+
+        .note-reality strong { color: #81c784; }
+
+        .note-safety {
+            background: rgba(226, 75, 74, 0.08);
+            border: 1px solid rgba(226, 75, 74, 0.35);
+        }
+
+        .note-safety strong { color: #ef7b7a; }
+
+        .chakra-table-wrap {
+            overflow-x: auto;
+            margin-top: 1rem;
+        }
+
+        .chakra-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            min-width: 560px;
+        }
+
+        .chakra-table th,
+        .chakra-table td {
+            padding: 0.5rem 0.6rem;
+            border-bottom: 1px solid rgba(127, 119, 221, 0.2);
+            text-align: left;
+        }
+
+        .chakra-table th {
+            color: #b3b3ff;
+            font-weight: 600;
+        }
+
+        .chakra-dot {
+            display: inline-block;
+            width: 0.7rem;
+            height: 0.7rem;
+            border-radius: 50%;
+            margin-right: 0.4rem;
+            vertical-align: middle;
+        }
+
+        .lesson-actions {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-top: 1.25rem;
+        }
+
+        .btn-practice {
+            padding: 0.8rem 1.5rem;
+            background: linear-gradient(135deg, #7f77dd, #2196f3);
+            border: none;
+            color: #fff;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .btn-practice:disabled {
+            background: rgba(127, 119, 221, 0.2);
+            color: #8a8ab0;
+            cursor: not-allowed;
+        }
+
+        .lesson-reward {
+            font-size: 0.85rem;
+            color: #8a8ab0;
+        }
+
+        .mastery-bar {
+            height: 6px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 3px;
+            margin-top: 0.4rem;
+            overflow: hidden;
+            max-width: 220px;
+        }
+
+        .mastery-fill {
+            height: 100%;
+            background: var(--chapter-color, #7f77dd);
+        }
+
+        /* ===== SÉANCE GUIDÉE ===== */
+        .session {
+            position: fixed;
+            inset: 0;
+            z-index: 1100;
+            background: radial-gradient(ellipse at center, #1a0f3f 0%, #05071a 75%);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem 16px;
+            text-align: center;
+            overflow-y: auto;
+        }
+
+        .session.show {
+            display: flex;
+        }
+
+        .session-title {
+            font-family: 'Orbitron', sans-serif;
+            color: #b3b3ff;
+            font-size: 1.1rem;
+            letter-spacing: 1px;
+            max-width: 640px;
+        }
+
+        .session-timer {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #fff;
+            margin: 0.5rem 0 1rem;
+        }
+
+        .breath-zone {
+            width: 240px;
+            height: 240px;
+            display: grid;
+            place-items: center;
+            position: relative;
+            margin-bottom: 1rem;
+        }
+
+        .breath-circle {
+            width: 220px;
+            height: 220px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255, 213, 79, 0.9) 0%, rgba(127, 119, 221, 0.55) 45%, rgba(33, 150, 243, 0.1) 75%);
+            box-shadow: 0 0 60px rgba(127, 119, 221, 0.6);
+            transform: scale(0.45);
+            transition-property: transform;
+            transition-timing-function: ease-in-out;
+        }
+
+        .breath-circle.free {
+            animation: breathFree 10s ease-in-out infinite;
+        }
+
+        @keyframes breathFree {
+            0%, 100% { transform: scale(0.55); }
+            50% { transform: scale(0.85); }
+        }
+
+        .breath-label {
+            position: absolute;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 700;
+            color: #fff;
+            text-shadow: 0 0 10px rgba(0, 0, 0, 0.8);
+            letter-spacing: 2px;
+        }
+
+        .session-step {
+            max-width: 560px;
+            min-height: 4.5rem;
+            color: #d8d4ff;
+            line-height: 1.6;
+        }
+
+        .session-step-num {
+            font-size: 0.8rem;
+            color: #8a8ab0;
+            margin-bottom: 0.3rem;
+        }
+
+        .session-buttons {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .session-buttons button {
+            padding: 0.7rem 1.4rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            background: transparent;
+            border: 2px solid rgba(127, 119, 221, 0.6);
+            color: #d8d4ff;
+        }
+
+        .session-buttons button.primary {
+            background: linear-gradient(135deg, #7f77dd, #2196f3);
+            border-color: transparent;
+            color: #fff;
+        }
+
+        @media (max-width: 480px) {
+            .lesson summary { padding: 0.85rem; gap: 0.75rem; }
+            .lesson-body { padding: 0 0.85rem 1rem; }
+            .breath-zone { width: 200px; height: 200px; }
+            .breath-circle { width: 190px; height: 190px; }
+        }
+
+        /* ===== ENTRAÎNEMENT ===== */
+        .train-card {
+            border-left: 4px solid var(--stat-color);
+            margin-bottom: 2rem;
+        }
+
+        .train-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .train-head .card-title { color: var(--stat-color); }
+
+        .train-desc { color: #8a8ab0; font-size: 0.9rem; }
+
+        .train-total { text-align: right; }
+
+        .train-total .stat-number { color: var(--stat-color); }
+
+        .train-from { font-size: 0.8rem; color: #8a8ab0; }
+
+        .train-row {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            padding: 0.9rem 0;
+            border-top: 1px solid rgba(127, 119, 221, 0.15);
+        }
+
+        .train-info { flex: 1; min-width: 0; }
+
+        .train-name { font-weight: 600; color: #fff; }
+
+        .train-rate { font-size: 0.85rem; color: #c4c4e0; margin-top: 0.15rem; }
+
+        .train-rate strong { color: var(--stat-color); }
+
+        .train-tip { font-size: 0.8rem; color: #8a8ab0; margin-top: 0.15rem; }
+
+        .train-progress {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-top: 0.4rem;
+            font-size: 0.75rem;
+            color: #8a8ab0;
+            flex-wrap: wrap;
+        }
+
+        .train-bar {
+            width: 140px;
+            height: 6px;
+            background: rgba(0, 0, 0, 0.35);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .train-fill { height: 100%; background: var(--stat-color); }
+
+        .train-input { display: flex; gap: 0.5rem; flex-shrink: 0; }
+
+        .train-input input {
+            width: 110px;
+            padding: 0.6rem;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(127, 119, 221, 0.3);
+            border-radius: 6px;
+            color: #e0e0e0;
+            font-family: inherit;
+        }
+
+        .train-input input:focus { outline: none; border-color: var(--stat-color); }
+
+        .train-input button {
+            padding: 0.6rem 0.9rem;
+            background: var(--stat-color);
+            border: none;
+            border-radius: 6px;
+            color: #fff;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .log-row {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            padding: 0.6rem 0;
+            border-bottom: 1px solid rgba(127, 119, 221, 0.15);
+            font-size: 0.9rem;
+            flex-wrap: wrap;
+        }
+
+        .log-date { color: #8a8ab0; min-width: 6rem; }
+
+        .log-what { flex: 1; color: #e0e0e0; }
+
+        .log-points { color: #4caf50; font-weight: 600; }
+
+        .log-undo {
+            background: transparent;
+            border: 1px solid #e24b4a;
+            color: #e24b4a;
+            border-radius: 4px;
+            padding: 0.25rem 0.6rem;
+            cursor: pointer;
+        }
+
+        .train-empty { color: #8a8ab0; }
+
+        @media (max-width: 640px) {
+            .train-row { flex-direction: column; align-items: stretch; }
+            .train-input input { flex: 1; width: auto; }
+            .train-total { text-align: left; }
+        }
+
+        /* ===== COMBAT GUIDÉ ===== */
+        .enemy-card {
+            background: rgba(0, 0, 0, 0.25);
+            border: 1px solid rgba(127, 119, 221, 0.25);
+            border-left: 4px solid #e24b4a;
+            border-radius: 10px;
+            padding: 1rem 1.1rem;
+            margin-bottom: 0.75rem;
+        }
+        .enemy-card.locked { opacity: 0.55; }
+        .enemy-top { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+        .enemy-name { font-weight: 700; color: #fff; font-size: 1.05rem; }
+        .enemy-format { font-size: 0.85rem; color: #ffb74d; margin-top: 0.15rem; }
+        .enemy-status { font-size: 0.85rem; color: #b3b3ff; }
+        .enemy-focus { font-size: 0.85rem; color: #c4c4e0; margin-top: 0.5rem; line-height: 1.5; }
+        .enemy-bottom { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-top: 0.75rem; }
+        .enemy-reward { font-size: 0.8rem; color: #8a8ab0; }
+        .move-item { padding: 0.6rem 0; border-bottom: 1px solid rgba(127, 119, 221, 0.15); font-size: 0.9rem; line-height: 1.55; color: #c4c4e0; }
+        .move-item strong { display: block; color: #fff; }
+        .voice-row { display: flex; align-items: center; gap: 0.5rem; margin: 0.75rem 0; color: #c4c4e0; font-size: 0.9rem; cursor: pointer; }
+        .voice-row input { width: 18px; height: 18px; accent-color: #7f77dd; }
+        .fight-hp-wrap { width: min(420px, 100%); margin: 0.5rem 0 1rem; }
+        .fight-hp-label { display: flex; justify-content: space-between; font-size: 0.8rem; color: #ef9a9a; margin-bottom: 0.3rem; }
+        .fight-hp { height: 12px; background: rgba(0, 0, 0, 0.45); border-radius: 6px; overflow: hidden; border: 1px solid rgba(226, 75, 74, 0.4); }
+        .fight-hp-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #e24b4a, #ff7043); transition: width 1s linear; }
+        .fight-phase { font-family: 'Orbitron', sans-serif; font-weight: 700; letter-spacing: 2px; font-size: 1.1rem; padding: 0.3rem 0.9rem; border-radius: 6px; margin-top: 0.5rem; }
+        .phase-round { background: rgba(226, 75, 74, 0.2); color: #ff8a80; }
+        .phase-rest { background: rgba(76, 175, 80, 0.18); color: #81c784; }
+        .phase-warmup, .phase-cooldown { background: rgba(33, 150, 243, 0.18); color: #64b5f6; }
+        .phase-finisher { background: rgba(255, 152, 0, 0.2); color: #ffb74d; }
+        .fight-call { font-size: 1.5rem; font-weight: 700; color: #fff; max-width: 640px; line-height: 1.35; min-height: 4rem; margin: 0.5rem 0; }
+        .fight-next, .fight-total { font-size: 0.85rem; color: #8a8ab0; }
+
+        /* ===== MANIFESTATION ===== */
+        .tests-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
+        .test-card:hover { transform: none; }
+        .test-name { font-family: 'Orbitron', sans-serif; color: #b3b3ff; font-size: 1rem; letter-spacing: 1px; margin-bottom: 0.5rem; }
+        .test-how { font-size: 0.85rem; color: #b0b0d0; line-height: 1.55; margin-bottom: 0.4rem; }
+        .test-how strong { color: #d8d4ff; }
+        .test-safety strong { color: #ef7b7a; }
+        .chart-wrap { position: relative; margin: 0.75rem 0 0.25rem; }
+        .chart { width: 100%; height: auto; display: block; overflow: visible; }
+        .chart .grid { stroke: rgba(176, 176, 208, 0.18); stroke-width: 1; }
+        .chart .axis { fill: #8a8ab0; font-size: 9px; font-family: 'Poppins', sans-serif; }
+        .chart .value-label { fill: #e0e0e0; font-size: 10px; font-weight: 600; font-family: 'Poppins', sans-serif; }
+        .chart .hit { cursor: pointer; }
+        .chart-empty { font-size: 0.85rem; color: #8a8ab0; padding: 1rem 0; }
+        .chart-tip { position: fixed; z-index: 1300; display: none; pointer-events: none; background: #0f0b24; border: 1px solid #7f77dd; color: #e0e0e0; font-size: 0.8rem; padding: 0.3rem 0.6rem; border-radius: 6px; white-space: nowrap; }
+        .test-summary { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; font-size: 0.8rem; color: #8a8ab0; margin-bottom: 0.5rem; }
+        .test-summary strong { color: #e0e0e0; }
+        .trend { font-weight: 600; }
+        .trend-good { color: #81c784; }
+        .trend-bad { color: #ef9a9a; }
+        .trend-flat { color: #b0b0d0; }
+        .test-input { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.5rem; }
+        .test-input input { flex: 1; min-width: 90px; padding: 0.6rem; background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(127, 119, 221, 0.3); border-radius: 6px; color: #e0e0e0; font-family: inherit; }
+        .btn-tool, .btn-save { padding: 0.6rem 0.9rem; border-radius: 6px; cursor: pointer; font-weight: 600; white-space: nowrap; }
+        .btn-tool { background: transparent; border: 1px solid #7f77dd; color: #d8d4ff; }
+        .btn-save { background: linear-gradient(135deg, #7f77dd, #2196f3); border: none; color: #fff; }
+        .feelings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 1rem 1.5rem; }
+        .feeling-name { font-size: 0.9rem; color: #e0e0e0; font-weight: 600; }
+        .feeling-name span { color: #8a8ab0; font-weight: 400; font-size: 0.8rem; }
+        .tool-help { max-width: 520px; color: #c4c4e0; line-height: 1.6; margin: 0.75rem 0; font-size: 0.95rem; }
+        .reaction-zone { width: min(420px, 100%); height: 220px; border-radius: 14px; border: 2px solid #7f77dd; background: rgba(127, 119, 221, 0.15); color: #fff; font-size: 1.2rem; font-weight: 700; cursor: pointer; touch-action: manipulation; user-select: none; font-family: inherit; }
+        .reaction-zone.waiting { background: rgba(226, 75, 74, 0.35); border-color: #e24b4a; }
+        .reaction-zone.go { background: #2e7d32; border-color: #66bb6a; }
+        .reaction-zone.early { background: rgba(255, 152, 0, 0.3); border-color: #ff9800; }
+        .feel-form { width: min(460px, 100%); margin-top: 1rem; text-align: left; }
+        .feel-form label { display: flex; justify-content: space-between; font-size: 0.9rem; color: #d8d4ff; margin-top: 0.6rem; }
+        .feel-form input[type=range] { width: 100%; accent-color: #7f77dd; }
+        .feel-form textarea { width: 100%; margin-top: 0.6rem; background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(127, 119, 221, 0.3); border-radius: 6px; color: #e0e0e0; padding: 0.6rem; font-family: inherit; resize: vertical; }
+    </style>
+</head>
+<body>
+    <div class="overlay" id="overlay"></div>
+    <div class="session" id="fightOverlay" role="dialog" aria-modal="true" aria-labelledby="fightEnemy">
+        <div class="session-title" id="fightEnemy"></div>
+        <div class="fight-hp-wrap">
+            <div class="fight-hp-label"><span>Vie de l'ennemi</span><span id="fightHpText">100 %</span></div>
+            <div class="fight-hp"><div class="fight-hp-fill" id="fightHp"></div></div>
+        </div>
+        <div class="fight-phase" id="fightPhase"></div>
+        <div class="session-timer" id="fightTimer">0:00</div>
+        <div class="fight-call" id="fightCall" aria-live="polite"></div>
+        <div class="fight-next" id="fightNext"></div>
+        <div class="fight-total" id="fightTotal"></div>
+        <div class="session-buttons">
+            <button id="fightPause" onclick="toggleFightPause()">Pause</button>
+            <button id="fightQuit" onclick="closeFight()">Abandonner</button>
+            <button id="fightWin" class="primary" onclick="claimVictory()" style="display:none">Récupérer la victoire</button>
+        </div>
+    </div>
+    <div class="session" id="toolOverlay" role="dialog" aria-modal="true" aria-labelledby="toolTitle">
+        <div class="session-title" id="toolTitle"></div>
+        <div id="toolBody" style="display:flex; flex-direction:column; align-items:center; width:100%;"></div>
+    </div>
+    <div class="chart-tip" id="chartTip"></div>
+    <div class="session" id="sessionOverlay" role="dialog" aria-modal="true" aria-labelledby="sessionTitle">
+        <div class="session-title" id="sessionTitle"></div>
+        <div class="session-timer" id="sessionTimer">0:00</div>
+        <div class="breath-zone">
+            <div class="breath-circle" id="breathCircle"></div>
+            <div class="breath-label" id="breathLabel"></div>
+        </div>
+        <div class="session-step">
+            <div class="session-step-num" id="sessionStepNum"></div>
+            <div id="sessionStep"></div>
+        </div>
+        <div class="feel-form" id="sessionFeelings" style="display:none">
+            <label for="feel-chaleur">Chaleur <span id="feel-chaleur-v">0</span></label>
+            <input type="range" min="0" max="10" value="0" id="feel-chaleur" oninput="document.getElementById('feel-chaleur-v').textContent=this.value">
+            <label for="feel-vibrations">Picotements / vibrations <span id="feel-vibrations-v">0</span></label>
+            <input type="range" min="0" max="10" value="0" id="feel-vibrations" oninput="document.getElementById('feel-vibrations-v').textContent=this.value">
+            <label for="feel-calme">Calme <span id="feel-calme-v">0</span></label>
+            <input type="range" min="0" max="10" value="0" id="feel-calme" oninput="document.getElementById('feel-calme-v').textContent=this.value">
+            <label for="feel-energie">Énergie <span id="feel-energie-v">0</span></label>
+            <input type="range" min="0" max="10" value="0" id="feel-energie" oninput="document.getElementById('feel-energie-v').textContent=this.value">
+            <textarea id="feel-note" rows="2" maxlength="300" placeholder="Note libre : ce que tu as ressenti, vu, remarqué…"></textarea>
+        </div>
+        <div class="session-buttons">
+            <button id="sessionPause" onclick="toggleSessionPause()">Pause</button>
+            <button id="sessionQuit" onclick="closeSession()">Abandonner</button>
+            <button id="sessionValidate" class="primary" onclick="validateSession()" style="display:none">Valider la séance</button>
+        </div>
+    </div>
+    <div class="unlock-popup" id="unlockPopup">
+        <h2 id="popupTitle">Nouveau Pouvoir Déverrouillé !</h2>
+        <p id="popupText"></p>
+        <button onclick="closePopup()">Incroyable !</button>
+    </div>
+
+    <div class="container">
+        <div class="header">
+            <h1>⚡ AWAKENING ⚡</h1>
+            <p>Système d'Évolution Ultime - De Zéro à Divinité</p>
+        </div>
+
+        <div class="nav-tabs">
+            <button class="nav-tab active" onclick="switchTab('dashboard', this)">📊 Tableau de Bord</button>
+            <button class="nav-tab" onclick="switchTab('quests', this)">🎯 Quêtes</button>
+            <button class="nav-tab" onclick="switchTab('grimoire', this)">📜 Grimoire</button>
+            <button class="nav-tab" onclick="switchTab('training', this)">🏋️ Entraînement</button>
+            <button class="nav-tab" onclick="switchTab('manifestation', this)">🔬 Manifestation</button>
+            <button class="nav-tab" onclick="switchTab('combat', this)">⚔️ Combats</button>
+            <button class="nav-tab" onclick="switchTab('essences', this)">✨ Essences</button>
+            <button class="nav-tab" onclick="switchTab('abilities', this)">🔮 Capacités</button>
+            <button class="nav-tab" onclick="switchTab('progression', this)">📈 Progression</button>
+        </div>
+
+        <!-- DASHBOARD TAB -->
+        <div id="dashboard" class="tab-content active">
+            <div class="grid double">
+                <div class="card">
+                    <div class="card-title">Profil Joueur</div>
+                    <div class="level-badge">
+                        Lvl <span id="displayLevel">0</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Expérience</span>
+                        <span class="stat-value"><span id="displayXp">0</span>/<span id="displayXpMax">100</span></span>
+                    </div>
+                    <div class="progress-container">
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="xpBar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Essence Totale</span>
+                        <span class="stat-value" id="displayEssence">0</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Rang de Chasseur</span>
+                        <span class="stat-value" id="displayRank">F</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Phase d'Évolution</span>
+                        <span class="stat-value" id="displayPhase">Humain</span>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">Stats Principales</div>
+                    <div class="stats-showcase">
+                        <div class="stat-showcase-item">
+                            <div class="stat-number" id="statForce">0</div>
+                            <div class="stat-name">Force</div>
+                        </div>
+                        <div class="stat-showcase-item">
+                            <div class="stat-number" id="statEndurance">0</div>
+                            <div class="stat-name">Endurance</div>
+                        </div>
+                        <div class="stat-showcase-item">
+                            <div class="stat-number" id="statVitesse">0</div>
+                            <div class="stat-name">Vitesse</div>
+                        </div>
+                        <div class="stat-showcase-item">
+                            <div class="stat-number" id="statIntelligence">0</div>
+                            <div class="stat-name">Intelligence</div>
+                        </div>
+                    </div>
+                    <div style="margin-top: 1rem; font-size: 0.85rem; color: #8a8ab0;">Développe tes attributs avec de vrais efforts dans l'onglet 🏋️ Entraînement.</div>
+                </div>
+            </div>
+
+            <div class="grid double">
+                <div class="card">
+                    <div class="card-title">Réserves Énergétiques</div>
+                    
+                    <div class="essence-progress">
+                        <div class="essence-progress-label">
+                            <span>🔶 Nen (Vitale)</span>
+                            <span class="level" id="nenLevel">Verrouillé</span>
+                        </div>
+                        <div class="progress-label">
+                            <span id="nenText">0/100</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="nenBar" style="background: linear-gradient(90deg, #ff9800, #ffc107); width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <div class="essence-progress">
+                        <div class="essence-progress-label">
+                            <span>🔵 Ki (Cosmique)</span>
+                            <span class="level" id="kiLevel">Verrouillé</span>
+                        </div>
+                        <div class="progress-label">
+                            <span id="kiText">0/100</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="kiBar" style="background: linear-gradient(90deg, #2196f3, #00bcd4); width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <div class="essence-progress">
+                        <div class="essence-progress-label">
+                            <span>💚 Grâce Divine</span>
+                            <span class="level" id="graceLevel">Verrouillé</span>
+                        </div>
+                        <div class="progress-label">
+                            <span id="graceText">0/100</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="graceBar" style="background: linear-gradient(90deg, #4caf50, #8bc34a); width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <div class="essence-progress">
+                        <div class="essence-progress-label">
+                            <span>💜 Pouvoirs Ésotériques</span>
+                            <span class="level" id="esotericLevel">Verrouillé</span>
+                        </div>
+                        <div class="progress-label">
+                            <span id="esotericText">0/100</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="esotericBar" style="background: linear-gradient(90deg, #e91e63, #9c27b0); width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">Maîtrises Acquises</div>
+                    <div class="stat-row">
+                        <span class="stat-label">Capacités Déverrouillées</span>
+                        <span class="stat-value" id="abilitiesCount">0</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Essences Maîtrisées (niv. max)</span>
+                        <span class="stat-value" id="masteriesCount">0</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Quêtes Complétées</span>
+                        <span class="stat-value" id="questsCompleted">0</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Combats Gagnés</span>
+                        <span class="stat-value" id="winsCount">0</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Séances du Grimoire</span>
+                        <span class="stat-value" id="practiceSessions">0</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Série de pratique (jours)</span>
+                        <span class="stat-value" id="practiceStreak">0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- QUESTS TAB -->
+        <div id="quests" class="tab-content">
+            <div class="grid">
+                <div class="card">
+                    <div class="card-title">Entraînement Quotidien</div>
+                    <div id="dailyQuestsList"></div>
+                    <div class="input-group">
+                        <input type="text" id="newQuestInput" placeholder="Ajouter une quête personnalisée...">
+                        <button onclick="addCustomQuest('daily')">Ajouter</button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">Défis Spéciaux</div>
+                    <div id="specialChallengesList"></div>
+                    <div class="input-group">
+                        <input type="text" id="newChallengeInput" placeholder="Ajouter un défi...">
+                        <button onclick="addCustomQuest('special')">Ajouter</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">📅 Quêtes Hebdomadaires</div>
+                <div id="weeklyQuestsList"></div>
+            </div>
+        </div>
+
+        <!-- COMBAT TAB -->
+        <!-- GRIMOIRE TAB -->
+        <div id="grimoire" class="tab-content">
+            <div class="card" style="margin-bottom: 2rem;">
+                <div class="card-title">📜 La Voie de l'Énergie</div>
+                <div class="grimoire-intro">
+                    <p>16 leçons de pratiques réelles (qi gong, yoga, tummo tibétain, méditation), organisées <strong>de l'intérieur vers l'extérieur</strong> : sentir l'énergie en soi, l'accumuler, la faire circuler, ouvrir les chakras, l'étendre autour de soi, puis la manifester.</p>
+                    <p>Chaque leçon distingue la <strong>tradition</strong>, la <strong>pratique étape par étape</strong>, <strong>ce que tu peux ressentir</strong> et <strong>ce qu'on sait vraiment</strong>. Tu peux tout lire librement. Pour pratiquer une leçon, il faut avoir pratiqué la précédente 3 jours. Une leçon est maîtrisée après 7 jours de pratique.</p>
+                </div>
+                <div class="grimoire-stats">
+                    <div class="stat-showcase-item"><div class="stat-number" id="grimoireTotal">0</div><div class="stat-name">Séances</div></div>
+                    <div class="stat-showcase-item"><div class="stat-number" id="grimoireMastered">0</div><div class="stat-name">Leçons maîtrisées</div></div>
+                    <div class="stat-showcase-item"><div class="stat-number" id="grimoireStreak">0</div><div class="stat-name">Jours d'affilée</div></div>
+                </div>
+            </div>
+            <div id="grimoireChapters"></div>
+        </div>
+
+        <!-- TRAINING TAB -->
+        <div id="training" class="tab-content">
+            <div class="card" style="margin-bottom: 2rem;">
+                <div class="card-title">🏋️ Développer ses attributs</div>
+                <div class="grimoire-intro">
+                    <p>Chaque attribut se gagne avec un <strong>effort réel</strong>. Enregistre ce que tu as fait : les quantités se cumulent, et chaque palier atteint donne <strong>+1 point</strong> d'attribut, +15 XP et de l'essence. Exemple : <strong>1 000 pompes = +6 Force</strong>.</p>
+                    <p>Tu peux annuler le dernier enregistrement du jour en cas d'erreur. Progresse graduellement et garde des jours de repos : c'est pendant la récupération que le corps devient plus fort.</p>
+                </div>
+            </div>
+            <div id="trainingStats"></div>
+            <div class="card">
+                <div class="card-title">📓 Journal d'entraînement</div>
+                <div id="trainingLog"></div>
+            </div>
+        </div>
+
+        <div id="combat" class="tab-content">
+            <div class="card" style="margin-bottom: 2rem;">
+                <div class="card-title">⚔️ L'Arène</div>
+                <div class="grimoire-intro">
+                    <p>Chaque ennemi est une <strong>vraie séance de combat</strong> (shadow boxing, pieds-poings) : échauffement, rounds chronométrés, repos, finisher et retour au calme. Pendant les rounds, l'application t'annonce à voix haute les gestes à enchaîner. La barre de vie de l'ennemi baisse au fil des rounds : <strong>va au bout de la séance pour le vaincre</strong>.</p>
+                    <p>Ouvre le lexique des gestes en bas de page avant ton premier combat. Hydrate-toi, garde les poings fermés sans jamais verrouiller les coudes, et arrête en cas de douleur.</p>
+                </div>
+                <div class="stat-row" style="margin-top: 1rem;">
+                    <span class="stat-label">Ta puissance</span>
+                    <span class="stat-value" id="playerPower">0</span>
+                </div>
+                <label class="voice-row"><input type="checkbox" id="voiceToggle" checked onchange="setVoice(this.checked)"> Annoncer les gestes à voix haute</label>
+                <div id="battleResult" style="color: #b0b0d0; text-align: center; padding: 1rem 0 0;"></div>
+            </div>
+            <div id="enemySelect"></div>
+            <div class="card" style="margin-top: 1.5rem;">
+                <div class="card-title">📖 Lexique des gestes</div>
+                <p style="font-size: 0.85rem; color: #8a8ab0; margin-bottom: 0.5rem;">Pour un droitier (pied gauche devant). Si tu es gaucher, inverse les côtés. Les numéros (1, 2, 3…) sont ceux utilisés en boxe.</p>
+                <div id="movesList"></div>
+            </div>
+        </div>
+
+        <!-- MANIFESTATION TAB -->
+        <div id="manifestation" class="tab-content">
+            <div class="card" style="margin-bottom: 2rem;">
+                <div class="card-title">🔬 Voir la manifestation en toi</div>
+                <div class="grimoire-intro">
+                    <p>Pour savoir si ta pratique agit vraiment, observe trois types de signes :</p>
+                    <p>1. <strong>Tes ressentis</strong> (chaleur, picotements, calme, énergie), notés après chaque séance du Grimoire. Ils deviennent plus nets et plus faciles à déclencher.<br>
+                    2. <strong>Des mesures objectives</strong> : pouls, chaleur des mains, souffle, réflexes, force. Mesure toujours dans les mêmes conditions (même heure, même appareil). Une seule mesure ne veut rien dire : c'est la tendance sur plusieurs semaines qui compte.<br>
+                    3. <strong>Les effets dans ta vie</strong> : sommeil, gestion du stress, concentration, énergie au quotidien.</p>
+                    <p>Chaque mesure enregistrée (une par jour et par test) rapporte +10 XP.</p>
+                </div>
+            </div>
+            <div class="tests-grid" id="testsList"></div>
+            <div class="card">
+                <div class="card-title">💫 Tes ressentis</div>
+                <p style="font-size: 0.85rem; color: #8a8ab0; margin-bottom: 0.75rem;">Moyenne par jour des ressentis notés à la fin des séances du Grimoire.</p>
+                <div class="feelings-grid" id="feelingsCharts"></div>
+                <div id="feelingsLog" style="margin-top: 1rem;"></div>
+            </div>
+        </div>
+
+        <!-- ESSENCES TAB -->
+        <div id="essences" class="tab-content">
+            <div class="essence-grid">
+                <div class="card essence-card essence-nen">
+                    <div class="essence-icon">🔶</div>
+                    <div class="essence-name">Nen</div>
+                    <div class="essence-desc">Énergie vitale pure. Permet la canalisation d'aura, les attaques énergétiques et la protection du corps.</div>
+                    <div class="essence-progress">
+                        <div class="essence-progress-label">
+                            <span>Niveau</span>
+                            <span class="level" id="nenDetailLevel">Verrouillé</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card essence-card essence-ki">
+                    <div class="essence-icon">🔵</div>
+                    <div class="essence-name">Ki</div>
+                    <div class="essence-desc">Énergie cosmique. Débloqué à partir du Lvl 30. Permet la télékinésie, vol et attaques cosmiques.</div>
+                    <div class="essence-progress">
+                        <div class="essence-progress-label">
+                            <span>Niveau</span>
+                            <span class="level" id="kiDetailLevel">Verrouillé</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card essence-card essence-grace">
+                    <div class="essence-icon">💚</div>
+                    <div class="essence-name">Grâce Divine</div>
+                    <div class="essence-desc">Connexion biblique au divin. À partir du Lvl 60. Régénération, protection et commandement des forces naturelles.</div>
+                    <div class="essence-progress">
+                        <div class="essence-progress-label">
+                            <span>Niveau</span>
+                            <span class="level" id="graceDetailLevel">Verrouillé</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card essence-card essence-esoteric">
+                    <div class="essence-icon">💜</div>
+                    <div class="essence-name">Pouvoirs Ésotériques</div>
+                    <div class="essence-desc">Au-delà de la compréhension. À partir du Lvl 100. Télékinésie avancée, manipulation temporelle, portails dimensionnels.</div>
+                    <div class="essence-progress">
+                        <div class="essence-progress-label">
+                            <span>Niveau</span>
+                            <span class="level" id="esotericDetailLevel">Verrouillé</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ABILITIES TAB -->
+        <div id="abilities" class="tab-content">
+            <div class="card">
+                <div class="card-title">Compétences Apprises</div>
+                <div class="ability-grid" id="abilitiesGrid"></div>
+            </div>
+        </div>
+
+        <!-- PROGRESSION TAB -->
+        <div id="progression" class="tab-content">
+            <div class="card">
+                <div class="card-title">Arbre de Progression</div>
+                <div style="line-height: 2; color: #b0b0d0;">
+                    <p style="margin-bottom: 1rem;">
+                        <span class="phase-badge">PHASE 0</span><br>
+                        <strong>Humain Normal (Lvl 1-15)</strong><br>
+                        Entraînement basique. Découverte du Nen. Stats : Force, Endurance, Vitesse, Intelligence.
+                    </p>
+                    <p style="margin-bottom: 1rem;">
+                        <span class="phase-badge">PHASE 1</span><br>
+                        <strong>Utilisateur de Nen (Lvl 16-35)</strong><br>
+                        Maîtrise du Nen. Premiers pouvoirs énergétiques. Rang F → D.
+                    </p>
+                    <p style="margin-bottom: 1rem;">
+                        <span class="phase-badge">PHASE 2</span><br>
+                        <strong>Guerrier Ki (Lvl 36-65)</strong><br>
+                        Déblocage du Ki. Télékinésie légère, vol énergétique. Rang C → A.
+                    </p>
+                    <p style="margin-bottom: 1rem;">
+                        <span class="phase-badge">PHASE 3</span><br>
+                        <strong>Sage Divin (Lvl 66-99)</strong><br>
+                        Grâce Divine. Régénération, vision divine. Rang S.
+                    </p>
+                    <p style="margin-bottom: 1rem;">
+                        <span class="phase-badge">PHASE 4</span><br>
+                        <strong>Divinité Supprimée (Lvl 100+)</strong><br>
+                        Pouvoirs ésotériques. Télékinésie avancée, temps, espace. SANS LIMITE.
+                    </p>
+                </div>
+            </div>
+
+            <div class="card" style="margin-top: 2rem;">
+                <div class="card-title">Règles du Système</div>
+                <div style="line-height: 1.8; color: #b0b0d0;">
+                    <p>• Les quêtes quotidiennes se réinitialisent chaque jour, les hebdomadaires chaque lundi. Une quête cochée est validée et ne peut plus être décochée.</p>
+                    <p>• Chaque essence s'éveille à un niveau précis (Nen 10, Ki 30, Grâce 60, Ésotérique 100). L'essence gagnée avant reste stockée.</p>
+                    <p>• Une fois éveillée, remplir sa jauge fait monter l'essence de niveau (jusqu'au niveau 4), ce qui débloque les capacités avancées.</p>
+                </div>
+                <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1.5rem;">
+                    <button onclick="exportSave()" style="padding: 0.75rem 1.5rem; background: linear-gradient(135deg, #7f77dd, #2196f3); border: none; color: #fff; border-radius: 6px; cursor: pointer; font-weight: 600;">💾 Exporter ma sauvegarde</button>
+                    <button onclick="document.getElementById('importFile').click()" style="padding: 0.75rem 1.5rem; background: transparent; border: 2px solid #7f77dd; color: #d8d4ff; border-radius: 6px; cursor: pointer; font-weight: 600;">📂 Importer une sauvegarde</button>
+                    <input type="file" id="importFile" accept="application/json,.json" style="display: none;" onchange="importSave(this)">
+                </div>
+                <p style="margin-top: 0.75rem; font-size: 0.85rem; color: #8a8ab0;">Ta progression est enregistrée sur cet appareil. Exporte-la régulièrement pour ne rien perdre, ou pour la transférer sur un autre appareil.</p>
+                <button onclick="resetGame()" style="margin-top: 1.5rem; padding: 0.75rem 1.5rem; background: transparent; border: 2px solid #e24b4a; color: #e24b4a; border-radius: 6px; cursor: pointer; font-weight: 600;">Réinitialiser la progression</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ================================================================
+        //  GRIMOIRE — La Voie de l'Énergie
+        //  Pratiques réelles (qi gong, yoga, tummo, méditation), de
+        //  l'intérieur vers l'extérieur. Chaque leçon distingue la
+        //  tradition, la pratique, le ressenti et l'état des connaissances.
+        // ================================================================
+        const GRIMOIRE_CHAPTERS = [
+            { id: 1, name: 'Fondations', sub: 'Sentir l\'énergie vitale en soi', color: '#ff9800' },
+            { id: 2, name: 'Circulation', sub: 'Accumuler et faire circuler le Ki', color: '#2196f3' },
+            { id: 3, name: 'Les Chakras', sub: 'La carte énergétique du yoga', color: '#e91e63' },
+            { id: 4, name: 'De l\'intérieur vers l\'extérieur', sub: 'Étendre sa perception, percevoir l\'éther', color: '#9c27b0' },
+            { id: 5, name: 'Manifestation', sub: 'Feu intérieur, flamme, télékinésie', color: '#f44336' },
+            { id: 6, name: 'Maîtrise', sub: 'Tout réunir en une pratique quotidienne', color: '#4caf50' }
+        ];
+
+        const GRIMOIRE = [
+            // ---------------- CHAPITRE 1 : FONDATIONS ----------------
+            {
+                id: 1, chapter: 1, minutes: 5, essence: { nen: 10, ki: 2, grace: 5, esoteric: 0 },
+                title: 'Le Souffle — Cohérence cardiaque',
+                breath: { inhale: 5, hold: 0, exhale: 5, holdOut: 0 },
+                theory: `Dans toutes les traditions, l'énergie vitale est liée au souffle : <em>prana</em> en sanskrit veut dire « souffle de vie », <em>qi</em> en chinois désigne à l'origine la vapeur, l'air, et <em>pneuma</em> en grec signifie aussi « souffle ». Avant de « sentir l'énergie », on apprend donc à maîtriser la respiration. La cohérence cardiaque (6 respirations par minute) est la base : elle calme le système nerveux et rend le corps plus perceptible.`,
+                steps: [
+                    'Assieds-toi le dos droit, pieds à plat, mains sur les cuisses. Ferme les yeux.',
+                    'Respire par le nez. À l\'inspiration, laisse le ventre se gonfler en premier, puis les côtes.',
+                    'Suis le guide : 5 secondes d\'inspiration, 5 secondes d\'expiration, sans forcer.',
+                    'À chaque expiration, relâche une zone : mâchoire, épaules, ventre, mains.',
+                    'Pendant les dernières minutes, remarque simplement ce qui bouge dans ton corps quand tu respires.'
+                ],
+                feel: 'Calme, chaleur dans les mains, battements du cœur plus perceptibles, légers fourmillements.',
+                reality: 'Effet bien documenté : la respiration à ~6 cycles/min augmente la variabilité de la fréquence cardiaque (VFC) et active le système parasympathique. C\'est la porte d\'entrée de toutes les pratiques suivantes.',
+                safety: 'Si tu ressens un vertige, reviens à une respiration normale.'
+            },
+            {
+                id: 2, chapter: 1, minutes: 10, essence: { nen: 12, ki: 3, grace: 5, esoteric: 2 },
+                title: 'Habiter son corps — Le scan corporel',
+                theory: `Pour manifester une énergie, il faut d'abord la <strong>percevoir</strong>. Le scan corporel entraîne l'intéroception : la capacité à sentir l'intérieur du corps (chaleur, pulsations, picotements). Les maîtres de qi gong disent qu'on ne peut diriger que ce que l'on sent.`,
+                steps: [
+                    'Allongé ou assis, fais 5 respirations de cohérence cardiaque.',
+                    'Porte ton attention sur le gros orteil gauche. Ne bouge pas : cherche juste une sensation (contact, chaleur, pulsation).',
+                    'Remonte lentement : pied, cheville, mollet, genou, cuisse. Reste ~20 secondes par zone.',
+                    'Fais de même pour la jambe droite, puis le bassin, le ventre, la poitrine, le dos.',
+                    'Termine par les mains, les bras, la nuque, le visage et le sommet du crâne.',
+                    'Pour finir, sens le corps entier d\'un seul bloc, comme un champ de sensations.'
+                ],
+                feel: 'Certaines zones « s\'allument » (chaleur, picotements), d\'autres semblent muettes. C\'est normal : elles se réveilleront avec la pratique.',
+                reality: 'L\'intéroception s\'entraîne réellement : des études en imagerie montrent une activité accrue de l\'insula chez les méditants réguliers.'
+            },
+            {
+                id: 3, chapter: 1, minutes: 10, essence: { nen: 15, ki: 5, grace: 2, esoteric: 3 },
+                title: 'La Sphère d\'énergie entre les mains',
+                theory: `Premier exercice classique de qi gong et de reiki : sentir un « champ » entre ses paumes. C'est le premier pas de l'intérieur vers l'extérieur : l'énergie est sentie <em>entre</em> les mains, hors du corps.`,
+                steps: [
+                    'Frotte vigoureusement tes paumes l\'une contre l\'autre pendant 20 secondes.',
+                    'Écarte-les de 20 cm, paumes face à face, doigts détendus. Ferme les yeux.',
+                    'Rapproche-les très lentement jusqu\'à 5 cm, puis éloigne-les jusqu\'à 30 cm. Répète, comme si tu malaxais une balle élastique.',
+                    'Cherche le point où tu sens une « résistance », une chaleur ou un magnétisme.',
+                    'Visualise une sphère de lumière dorée entre tes mains. À chaque inspiration elle se densifie, à chaque expiration elle grandit.',
+                    'Pour finir, pose la sphère sur ton ventre (sous le nombril) et laisse-la s\'y dissoudre.'
+                ],
+                feel: 'Picotements, chaleur, sensation de pression ou de « coussin » entre les mains.',
+                reality: 'Les sensations sont réelles : frottement, afflux sanguin et attention focalisée sur des zones très innervées. En tradition, on appelle cela le qi ; en physiologie, c\'est la microcirculation et la sensibilité tactile. Les deux lectures entraînent la même chose : ta perception.'
+            },
+            {
+                id: 4, chapter: 1, minutes: 10, essence: { nen: 20, ki: 5, grace: 0, esoteric: 0 },
+                title: 'L\'Arbre — Posture d\'enracinement (Zhan Zhuang)',
+                theory: `Le <em>Zhan Zhuang</em> (« se tenir comme un pieu ») est la base de nombreux arts martiaux internes (Yiquan, Tai-chi). On reste immobile dans une posture qui semble simple, mais qui construit force, endurance et sensation d'énergie dans tout le corps.`,
+                steps: [
+                    'Pieds écartés largeur des épaules, parallèles. Genoux légèrement fléchis.',
+                    'Bassin neutre, coccyx qui « tombe » vers le sol. Sommet du crâne tiré vers le ciel.',
+                    'Lève les bras devant toi comme si tu enlaçais un grand arbre, à hauteur de poitrine. Coudes bas, épaules relâchées.',
+                    'Visualise des racines qui partent de tes pieds et s\'enfoncent dans la terre.',
+                    'Respire dans le bas-ventre. Commence par 3 minutes et augmente d\'une minute par semaine.',
+                    'Quand ça tremble ou brûle, ne lutte pas : relâche ce qui peut l\'être et continue de respirer.'
+                ],
+                feel: 'Chaleur intense, tremblements, picotements dans les bras, sensation d\'être « plein ».',
+                reality: 'Exercice isométrique réel : il renforce les jambes et la posture. Les tremblements sont musculaires et diminuent avec l\'entraînement.',
+                safety: 'Ne verrouille jamais les genoux. Arrête en cas de douleur articulaire.'
+            },
+
+            // ---------------- CHAPITRE 2 : CIRCULATION ----------------
+            {
+                id: 5, chapter: 2, minutes: 10, essence: { nen: 8, ki: 15, grace: 2, esoteric: 2 },
+                title: 'Le Dantian — Remplir le réservoir',
+                breath: { inhale: 4, hold: 2, exhale: 6, holdOut: 0 },
+                theory: `Dans la tradition taoïste, le <strong>dantian inférieur</strong> (« champ de cinabre »), situé 3 doigts sous le nombril et à l'intérieur du corps, est le réservoir de l'énergie. On y « stocke » le qi avant de le faire circuler. L'équivalent japonais est le <em>hara</em>, centre de gravité des arts martiaux.`,
+                steps: [
+                    'Debout ou assis, pose les mains l\'une sur l\'autre sur le bas-ventre.',
+                    'Inspire 4 s par le nez en imaginant l\'air descendre jusqu\'au dantian, qui se remplit de lumière.',
+                    'Retiens 2 s : sens le bas-ventre plein et dense.',
+                    'Expire 6 s par la bouche en gardant l\'attention au dantian : l\'énergie s\'y condense au lieu de partir.',
+                    'Visualise une boule chaude qui grandit et devient plus brillante à chaque cycle.',
+                    'Termine en frottant les mains et en massant le ventre en cercles (9 dans un sens, 9 dans l\'autre).'
+                ],
+                feel: 'Chaleur dans le ventre, sentiment d\'ancrage, de stabilité et de calme concentré.',
+                reality: 'La respiration abdominale et l\'expiration longue sont reconnues pour leurs effets apaisants. Le dantian est un concept énergétique traditionnel, pas une structure anatomique.'
+            },
+            {
+                id: 6, chapter: 2, minutes: 15, essence: { nen: 12, ki: 18, grace: 3, esoteric: 0 },
+                title: 'Les 8 Brocarts (Ba Duan Jin)',
+                theory: `Enchaînement de qi gong vieux de 800 ans, pratiqué chaque matin par des millions de personnes en Chine. Chaque mouvement est censé ouvrir un méridien. C'est la façon traditionnelle de <strong>faire circuler</strong> l'énergie dans tout le corps. Fais chaque mouvement 6 à 8 fois, lentement, synchronisé au souffle.`,
+                steps: [
+                    '1. Soutenir le ciel : mains entrecroisées, pousse vers le ciel en inspirant, redescends en expirant.',
+                    '2. Tirer l\'arc : en posture du cavalier, tire un arc imaginaire à gauche puis à droite.',
+                    '3. Séparer ciel et terre : une main pousse vers le haut, l\'autre vers le bas, puis alterne.',
+                    '4. Regarder en arrière : tourne lentement la tête pour regarder derrière toi, d\'un côté puis de l\'autre.',
+                    '5. Balancer la tête et la queue : en cavalier, penche le buste en cercle d\'un côté à l\'autre.',
+                    '6. Toucher les pieds : penche-toi vers l\'avant en glissant les mains le long des jambes, puis remonte.',
+                    '7. Serrer les poings, regard intense : en cavalier, frappe lentement devant toi en expirant.',
+                    '8. Secouer le dos : monte sur la pointe des pieds puis laisse retomber les talons 7 fois.'
+                ],
+                feel: 'Chaleur, souplesse, énergie dans tout le corps, esprit clair.',
+                reality: 'Des méta-analyses montrent des effets réels du Ba Duan Jin sur l\'équilibre, la souplesse, le sommeil et le stress. Cherche « Ba Duan Jin » en vidéo pour voir les gestes exacts.'
+            },
+            {
+                id: 7, chapter: 2, minutes: 15, essence: { nen: 5, ki: 20, grace: 5, esoteric: 5 },
+                title: 'L\'Orbite microcosmique',
+                breath: { inhale: 6, hold: 0, exhale: 6, holdOut: 0 },
+                theory: `Pratique centrale de l'alchimie taoïste (<em>Xiao Zhou Tian</em>). On fait circuler l'énergie en boucle : elle monte le long de la colonne (vaisseau Gouverneur) et redescend par l'avant du corps (vaisseau Conception). La langue posée au palais « ferme le circuit ».`,
+                steps: [
+                    'Assis, dos droit. Pose la pointe de la langue contre le palais, derrière les dents du haut.',
+                    'Rassemble l\'attention au dantian (sous le nombril) pendant quelques respirations.',
+                    'Inspire : fais descendre l\'attention vers le périnée, puis monte le long de la colonne : coccyx → milieu du dos → nuque → sommet du crâne.',
+                    'Expire : redescends par l\'avant : front → entre les yeux → langue → gorge → cœur → plexus → nombril → dantian.',
+                    'Une boucle par cycle respiratoire. Visualise une petite bille de lumière qui voyage.',
+                    'Termine en ramenant toute l\'énergie au dantian et en y posant les mains 1 minute.'
+                ],
+                feel: 'Chaleur ou picotements le long de la colonne, sensation de « flux », parfois de légères pulsations.',
+                reality: 'Les méridiens n\'ont pas été identifiés comme structures anatomiques. L\'exercice reste un puissant entraînement de l\'attention et de la visualisation.',
+                safety: 'Ne force pas. Si tu ressens maux de tête ou pression dans la tête, ramène l\'attention au ventre et aux pieds.'
+            },
+
+            // ---------------- CHAPITRE 3 : CHAKRAS ----------------
+            {
+                id: 8, chapter: 3, minutes: 10, essence: { nen: 2, ki: 5, grace: 5, esoteric: 15 },
+                title: 'La carte des 7 chakras',
+                theory: `Dans le yoga tantrique, les <strong>chakras</strong> (« roues ») sont des centres d'énergie situés le long de la <em>sushumna</em>, le canal central de la colonne. Il en existe de nombreux systèmes ; le modèle à 7 chakras vient surtout d'un texte du XVIᵉ siècle (<em>Sat-Cakra-Nirupana</em>). Les couleurs arc-en-ciel sont un ajout occidental du XXᵉ siècle, mais elles sont pratiques pour visualiser.`,
+                table: [
+                    ['Muladhara', 'Racine', 'Base de la colonne / périnée', 'Rouge', 'LAM', 'Ancrage, sécurité, survie'],
+                    ['Svadhisthana', 'Sacré', 'Bas-ventre', 'Orange', 'VAM', 'Créativité, émotions, désir'],
+                    ['Manipura', 'Plexus solaire', 'Au-dessus du nombril', 'Jaune', 'RAM', 'Volonté, puissance, feu intérieur'],
+                    ['Anahata', 'Cœur', 'Centre de la poitrine', 'Vert', 'YAM', 'Amour, compassion, équilibre'],
+                    ['Vishuddha', 'Gorge', 'Gorge', 'Bleu', 'HAM', 'Expression, vérité'],
+                    ['Ajna', 'Troisième œil', 'Entre les sourcils', 'Indigo', 'OM', 'Intuition, vision intérieure'],
+                    ['Sahasrara', 'Couronne', 'Sommet du crâne', 'Violet / blanc', '(silence)', 'Unité, transcendance']
+                ],
+                steps: [
+                    'Lis le tableau et mémorise l\'ordre des 7 centres, de la racine à la couronne.',
+                    'Assis, pose un doigt sur chaque zone (sauf la racine) pour la localiser physiquement.',
+                    'Ferme les yeux. Porte ton attention sur chaque centre pendant 1 minute, en partant de la base.',
+                    'Pour chacun, visualise une petite sphère de sa couleur qui tourne lentement.',
+                    'Note après la séance les centres qui étaient faciles à sentir et ceux qui restaient « vides ».'
+                ],
+                feel: 'Certaines zones se réchauffent ou pulsent davantage. La zone du cœur et celle entre les sourcils réagissent souvent en premier.',
+                reality: 'Les chakras sont une carte symbolique et contemplative, pas des organes. Ils sont toutefois un excellent support pour diriger l\'attention dans le corps.'
+            },
+            {
+                id: 9, chapter: 3, minutes: 15, essence: { nen: 3, ki: 5, grace: 10, esoteric: 20 },
+                title: 'Ouvrir les chakras — Les sons bija',
+                theory: `Les <strong>mantras bija</strong> (« semences ») sont des syllabes associées à chaque chakra. Les chanter fait vibrer physiquement les zones correspondantes : LAM résonne bas, OM résonne dans la tête. « Ouvrir » un chakra signifie, en pratique, y porter une attention vivante, détendue et vibrante.`,
+                steps: [
+                    'Assis, dos droit. 5 respirations de cohérence cardiaque.',
+                    'Racine : inspire, puis chante « LAAAM » sur toute l\'expiration en visualisant le rouge à la base de la colonne. 3 fois.',
+                    'Sacré : « VAAAM », orange, bas-ventre. 3 fois.',
+                    'Plexus : « RAAAM », jaune, au-dessus du nombril. 3 fois.',
+                    'Cœur : « YAAAM », vert, centre de la poitrine. 3 fois.',
+                    'Gorge : « HAAAM », bleu. 3 fois. Troisième œil : « OOOM », indigo, entre les sourcils. 3 fois.',
+                    'Couronne : silence complet, visualise une lumière blanche au-dessus de la tête pendant 2 minutes.',
+                    'Redescends mentalement jusqu\'à la racine et sens tes pieds sur le sol avant d\'ouvrir les yeux.'
+                ],
+                feel: 'Vibrations nettes dans le thorax et la tête, chaleur, émotions qui remontent parfois, sensation de légèreté.',
+                reality: 'Le chant prolongé allonge l\'expiration et stimule le nerf vague. La vibration est physique et mesurable ; son effet calmant aussi.'
+            },
+
+            // ---------------- CHAPITRE 4 : INTÉRIEUR → EXTÉRIEUR ----------------
+            {
+                id: 10, chapter: 4, minutes: 10, essence: { nen: 10, ki: 15, grace: 5, esoteric: 10 },
+                title: 'Projeter vers l\'extérieur — L\'expansion',
+                breath: { inhale: 4, hold: 0, exhale: 8, holdOut: 0 },
+                theory: `Jusqu'ici l'énergie a été rassemblée <em>dedans</em>. On apprend maintenant à l'étendre <em>hors</em> de soi : c'est le principe de l'aura dans le reiki, ou du <em>Ki</em> projeté dans l'aïkido. L'inspiration rassemble, l'expiration rayonne.`,
+                steps: [
+                    'Debout, en posture de l\'arbre. Remplis le dantian pendant 1 minute.',
+                    'Inspire : rassemble l\'énergie au dantian, comme une boule compacte.',
+                    'Expire lentement (8 s) : la boule s\'étend en une sphère de lumière qui remplit tout ton corps.',
+                    'Cycles suivants : à chaque expiration, la sphère dépasse la peau de quelques centimètres, puis d\'un mètre, puis remplit la pièce.',
+                    'Tiens la sphère à sa taille maximale pendant plusieurs respirations, en restant détendu.',
+                    'Rétracte-la par étapes à chaque inspiration, jusqu\'à la ramener au dantian. Ne laisse jamais l\'énergie « dehors » en fin de séance.'
+                ],
+                feel: 'Sensation d\'espace, de présence, de chaleur rayonnante. Certaines personnes sentent comme une bulle autour d\'elles.',
+                reality: 'Aucun champ d\'énergie humain projeté n\'a été mesuré au-delà des effets connus (chaleur, électricité du corps). En revanche, l\'exercice change réellement la posture et la présence : en arts martiaux, c\'est ce qui fait qu\'on « remplit l\'espace ».'
+            },
+            {
+                id: 11, chapter: 4, minutes: 10, essence: { nen: 2, ki: 5, grace: 5, esoteric: 18 },
+                title: 'Percevoir l\'éther — Le regard doux et l\'aura',
+                theory: `L'<strong>éther</strong> est le 5ᵉ élément dans la plupart des traditions (<em>akasha</em> en Inde, <em>aether</em> chez les Grecs) : l'espace subtil qui contient tout. L'exercice traditionnel pour « voir l'énergie » consiste à adoucir le regard pour percevoir une lueur autour des mains ou des personnes.`,
+                steps: [
+                    'Place-toi devant un mur blanc ou uni, dans une lumière douce (ni trop vive, ni trop sombre).',
+                    'Tends la main devant le mur, doigts écartés. Fixe un point du mur juste derrière les doigts, pas la main.',
+                    'Relâche les yeux : le regard devient flou, large, périphérique. Respire calmement.',
+                    'Après 30 à 60 secondes, observe la fine bande claire ou colorée qui apparaît autour des doigts.',
+                    'Écarte lentement deux doigts : remarque comme la lueur « s\'étire » entre eux.',
+                    'Pratique ensuite le regard doux en extérieur : ciel, arbres, en percevant tout le champ visuel d\'un coup.'
+                ],
+                feel: 'Halo pâle ou coloré autour des doigts, impression de « filaments » entre eux, sensation de vision élargie.',
+                reality: 'Ce halo est un effet connu de la vision : image rémanente et inhibition latérale de la rétine (bandes de Mach). Il apparaît aussi autour d\'objets inertes. L\'« éther » au sens physique a été abandonné après l\'expérience de Michelson-Morley (1887). L\'exercice garde une vraie valeur : la vision périphérique est utilisée en combat pour réagir plus vite.'
+            },
+            {
+                id: 12, chapter: 4, minutes: 15, essence: { nen: 0, ki: 5, grace: 10, esoteric: 20 },
+                title: 'L\'espace intérieur — Méditation Akasha',
+                theory: `Après avoir senti le corps, le souffle et l'énergie, on médite sur l'<strong>espace lui-même</strong> : celui qui est entre les objets, entre les pensées, et qui contient tout. C'est la pratique de l'élément éther dans le yoga et de la « conscience ouverte » dans le bouddhisme tibétain.`,
+                steps: [
+                    'Assis, yeux mi-clos, regard doux posé au sol devant toi.',
+                    'Sens l\'espace à l\'intérieur de ta bouche, puis de ta poitrine, puis de tout ton corps.',
+                    'Sens l\'espace autour de toi : devant, derrière, au-dessus, sur les côtés.',
+                    'Laisse la frontière entre « l\'espace dedans » et « l\'espace dehors » s\'effacer.',
+                    'Quand une pensée apparaît, remarque l\'espace dans lequel elle apparaît, puis disparaît.',
+                    'Repose-toi dans cet espace sans rien faire, en gardant une vigilance douce.'
+                ],
+                feel: 'Silence intérieur, légèreté, sentiment d\'immensité, de paix ou de dissolution des limites du corps.',
+                reality: 'Les états de « conscience ouverte » sont étudiés en neurosciences : ils s\'accompagnent d\'une baisse de l\'activité du réseau du mode par défaut (rumination, pensée centrée sur soi).'
+            },
+
+            // ---------------- CHAPITRE 5 : MANIFESTATION ----------------
+            {
+                id: 13, chapter: 5, minutes: 10, essence: { nen: 10, ki: 10, grace: 3, esoteric: 10 },
+                title: 'Trataka — La concentration de la flamme',
+                theory: `Le <strong>trataka</strong> est une purification du hatha yoga (<em>Hatha Yoga Pradipika</em>) : fixer la flamme d'une bougie sans cligner, puis la contempler les yeux fermés. Il développe une concentration en un point (<em>ekagrata</em>), la clé de toute manifestation : diriger toute son énergie mentale vers un seul objet.`,
+                steps: [
+                    'Place une bougie à un bras de distance, la flamme à hauteur des yeux, dans une pièce sombre et sans courant d\'air.',
+                    'Assis, dos droit, 5 respirations calmes.',
+                    'Fixe la pointe de la mèche, juste sous la flamme, sans cligner si possible, pendant 1 minute (jusqu\'à 3 avec la pratique).',
+                    'Ferme les yeux : observe l\'image de la flamme qui persiste entre les sourcils. Garde-la le plus longtemps possible.',
+                    'Quand elle s\'efface, rouvre les yeux et recommence. 3 à 5 cycles.',
+                    'Termine en frottant les paumes et en les posant sur les yeux fermés.'
+                ],
+                feel: 'Larmes (normal, c\'est la purification traditionnelle), forte image intérieure, esprit très concentré.',
+                reality: 'La « flamme intérieure » est l\'image rémanente rétinienne. Des études préliminaires montrent une amélioration de l\'attention et de la mémoire de travail.',
+                safety: 'Ne laisse jamais une bougie sans surveillance. Évite si tu as de l\'épilepsie, un glaucome ou après une chirurgie des yeux.'
+            },
+            {
+                id: 14, chapter: 5, minutes: 15, essence: { nen: 15, ki: 15, grace: 5, esoteric: 10 },
+                title: 'Tummo — Le Feu intérieur',
+                breath: { inhale: 4, hold: 6, exhale: 6, holdOut: 0 },
+                theory: `Le <strong>g-tummo</strong> est une pratique du bouddhisme tibétain (yoga de Naropa) pour générer une chaleur intérieure. C'est la forme <em>réelle et mesurée</em> du « feu par l'énergie » : on ne fait pas jaillir de flamme, mais on produit une vraie chaleur dans son corps. Elle combine la <em>respiration du vase</em> (rétention avec le bas-ventre contracté) et la visualisation d'une flamme au nombril.`,
+                steps: [
+                    'Assis, chaudement installé, dos droit. Visualise ton canal central : un tube de lumière de la base de la colonne au sommet du crâne.',
+                    'Visualise sous ton nombril une minuscule flamme rouge, très chaude, de la taille d\'une tête d\'allumette.',
+                    'Inspire profondément (4 s), puis retiens l\'air (6 s) en contractant doucement le périnée et en poussant légèrement le souffle vers le bas-ventre : c\'est le « vase ».',
+                    'Pendant la rétention, visualise le souffle qui attise la flamme : elle grandit et chauffe.',
+                    'Expire lentement (6 s) : la chaleur se diffuse dans le ventre, puis dans tout le corps.',
+                    'Au fil des cycles, la flamme monte le long du canal central et réchauffe chaque centre.',
+                    'Termine par 2 minutes de respiration normale en savourant la chaleur.'
+                ],
+                feel: 'Chaleur réelle dans le ventre, les mains, parfois une transpiration légère.',
+                reality: 'Effet scientifiquement documenté : Benson et al. (Nature, 1982) ont mesuré chez des moines une hausse de la température des doigts et des orteils allant jusqu\'à ~8 °C ; Kozhevnikov et al. (2013) ont observé une hausse de la température centrale. C\'est la manifestation physique la plus solide de toute cette Voie.',
+                safety: 'Jamais dans l\'eau, en conduisant ou debout : les rétentions peuvent provoquer un malaise. Évite en cas de grossesse, d\'hypertension ou de problème cardiaque. Rétention toujours confortable, jamais forcée.'
+            },
+            {
+                id: 15, chapter: 5, minutes: 15, essence: { nen: 10, ki: 10, grace: 5, esoteric: 20 },
+                title: 'La Roue Psi — L\'expérience de vérité (télékinésie)',
+                theory: `La <strong>roue psi</strong> est l'exercice de télékinésie le plus répandu : un carré de papier plié en pyramide, posé en équilibre sur la pointe d'une aiguille, qu'on tente de faire tourner en approchant les mains. Un vrai maître vérifie ses résultats. Cette leçon t'apprend donc la pratique <strong>et</strong> le protocole pour savoir si c'est ton énergie ou autre chose qui fait bouger la roue.`,
+                steps: [
+                    'Fabrication : prends un carré de papier fin de 5 cm, plie-le en deux selon les deux diagonales et les deux médianes, puis forme une petite pyramide.',
+                    'Plante une aiguille, pointe en haut, dans une gomme. Pose le centre de la pyramide en équilibre sur la pointe.',
+                    'Pratique traditionnelle : remplis le dantian, puis place tes mains en coupe autour de la roue sans la toucher. Visualise l\'énergie qui sort de tes paumes et pousse la roue dans un sens.',
+                    'Observe : la roue tourne-t-elle ? Dans quel sens ? Note-le.',
+                    'Le test de vérité : recommence avec la roue placée sous un bocal en verre retourné. Le verre bloque l\'air et la chaleur de tes mains.',
+                    'Note le résultat honnêtement. Une roue qui ne tourne que sans bocal est poussée par la convection de ta chaleur corporelle.'
+                ],
+                feel: 'Sans bocal, la roue tourne souvent, ce qui est très impressionnant. Avec le bocal, observe ce qui se passe.',
+                reality: 'Sans bocal, la roue est mise en mouvement par l\'air chauffé par tes mains (convection) et par ton souffle. En conditions contrôlées, aucune expérience de télékinésie n\'a jamais été répliquée. Le défi de la fondation James Randi (1 million de dollars) n\'a jamais été remporté. Cette leçon te rapporte de l\'XP pour le protocole honnête, pas pour le résultat : c\'est ce qui distingue un maître d\'un illusionné.'
+            },
+
+            // ---------------- CHAPITRE 6 : MAÎTRISE ----------------
+            {
+                id: 16, chapter: 6, minutes: 30, essence: { nen: 20, ki: 20, grace: 15, esoteric: 15 },
+                title: 'La Routine du Maître',
+                theory: `La maîtrise ne vient pas d'un exercice spectaculaire mais de la <strong>pratique quotidienne</strong>. Cette routine réunit toute la Voie en 30 minutes, de l'intérieur vers l'extérieur. Pratiquée chaque jour pendant des mois, elle produit des effets nets : calme, énergie, concentration, chaleur, présence.`,
+                steps: [
+                    '3 min — Cohérence cardiaque (leçon 1).',
+                    '5 min — Les 8 Brocarts, version rapide (leçon 6).',
+                    '5 min — L\'Arbre, Zhan Zhuang (leçon 4).',
+                    '3 min — Remplir le dantian (leçon 5).',
+                    '5 min — Orbite microcosmique (leçon 7).',
+                    '4 min — Expansion puis rétractation de la sphère (leçon 10).',
+                    '5 min — Méditation Akasha dans le silence (leçon 12).',
+                    'Termine en ramenant toute l\'énergie au dantian, mains sur le ventre.'
+                ],
+                feel: 'Avec la régularité : sommeil meilleur, énergie plus stable, concentration accrue et sensation d\'énergie plus facile à déclencher.',
+                reality: 'La régularité compte plus que la durée : 30 minutes par jour pendant 8 semaines suffisent pour observer des effets mesurables de la méditation sur le stress et l\'attention.'
+            }
+        ];
+
+        // Nombre de séances d'une leçon nécessaires pour débloquer la suivante
+        const LESSON_UNLOCK_SESSIONS = 3;
+        // Nombre de séances pour « maîtriser » une leçon
+        const LESSON_MASTERY_SESSIONS = 7;
+    </script>
+    <script>
+        const SAVE_KEY = 'awakeningGame';
+
+        // Niveau du joueur requis pour éveiller chaque essence
+        const ESSENCE_UNLOCK_LEVEL = { nen: 10, ki: 30, grace: 60, esoteric: 100 };
+        // Jauge nécessaire pour passer du niveau d'essence N au niveau N+1 (index = niveau actuel)
+        const ESSENCE_MAX_BY_LEVEL = [100, 100, 250, 500, 1000];
+        const ESSENCE_MAX_LEVEL = 4;
+        const ESSENCE_UNLOCK_MSG = {
+            nen: ['Nen maîtrisé !', 'Tu as déverrouillé le Nen, l\'énergie vitale puissante !'],
+            ki: ['Ki réveillé !', 'L\'énergie cosmique coule maintenant en toi !'],
+            grace: ['Grâce Divine Obtenue !', 'La connexion divine s\'est établie en toi !'],
+            esoteric: ['Pouvoirs Ésotériques Déverrouillés !', 'Tu as transcendé les limites de la réalité !']
+        };
+        const ESSENCE_LABEL = { nen: 'Nen', ki: 'Ki', grace: 'Grâce Divine', esoteric: 'Ésotérique' };
+
+        // Données fixes (non sauvegardées : une mise à jour du fichier s'applique aux anciennes parties)
+        const ENEMIES = [
+            { name: 'Apprenti Chasseur', power: 50, xp: 100, essence: { nen: 30, ki: 10, grace: 10, esoteric: 5 } },
+            { name: 'Chasseur Confirmé', power: 150, xp: 200, essence: { nen: 60, ki: 30, grace: 20, esoteric: 10 } },
+            { name: 'Guerrier Ki', power: 300, xp: 400, essence: { nen: 100, ki: 80, grace: 30, esoteric: 20 } },
+            { name: 'Sage Ancien', power: 600, xp: 700, essence: { nen: 150, ki: 150, grace: 100, esoteric: 50 } },
+            { name: 'Créature Supprimée', power: 1200, xp: 1500, essence: { nen: 300, ki: 300, grace: 200, esoteric: 200 } },
+            { name: 'Chevalier de l\'Ombre', power: 2500, xp: 3000, essence: { nen: 400, ki: 400, grace: 300, esoteric: 300 } },
+            { name: 'Monarque des Glaces', power: 5000, xp: 6000, essence: { nen: 600, ki: 600, grace: 500, esoteric: 500 } },
+            { name: 'Monarque du Chaos', power: 10000, xp: 12000, essence: { nen: 1000, ki: 1000, grace: 800, esoteric: 800 } }
+        ];
+
+        const ABILITIES = [
+            { id: 1, name: 'Aura du Nen', desc: 'Protection basique', req: { level: 1 } },
+            { id: 2, name: 'Poing du Nen', desc: 'Amplifier les coups', req: { level: 5, nen: 1 } },
+            { id: 3, name: 'Bouclier Énergétique', desc: 'Se protéger des attaques', req: { level: 10, nen: 2 } },
+            { id: 4, name: 'Télékinésie Légère', desc: 'Mouvoir petits objets', req: { level: 30, ki: 1 } },
+            { id: 5, name: 'Vol Énergétique', desc: 'Voler dans les airs', req: { level: 35, ki: 2 } },
+            { id: 6, name: 'Vision Divine', desc: 'Voir l\'essence des choses', req: { level: 60, grace: 1 } },
+            { id: 7, name: 'Régénération', desc: 'Soigner ses blessures', req: { level: 70, grace: 2 } },
+            { id: 8, name: 'Portail Dimensionnel', desc: 'Créer des passages', req: { level: 100, esoteric: 2 } },
+            { id: 9, name: 'Ralentissement Temporel', desc: 'Contrôler le temps local', req: { level: 120, esoteric: 3 } },
+            { id: 10, name: 'Télékinésie Totale', desc: 'Contrôle parfait de la matière', req: { level: 150, esoteric: 4 } }
+        ];
+
+        function todayKey(d = new Date()) {
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        // Lundi de la semaine en cours (les quêtes hebdo se réinitialisent le lundi)
+        function weekKey(d = new Date()) {
+            const monday = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+            monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+            return todayKey(monday);
+        }
+
+        // XP nécessaire pour passer le niveau donné. Linéaire (et non +15 % par niveau,
+        // ce qui rendait les niveaux 100-150 inatteignables) : ~85k XP pour le Lvl 100, ~180k pour le Lvl 150.
+        function xpForLevel(level) {
+            return 100 + 15 * (level - 1);
+        }
+
+        function createInitialState() {
+            return {
+                level: 1,
+                xp: 0,
+                xpMax: 100,
+                essence: 0,
+                stats: { force: 0, endurance: 0, vitesse: 0, intelligence: 0 },
+
+                nen: { current: 0, max: ESSENCE_MAX_BY_LEVEL[0], level: 0, unlocked: false },
+                ki: { current: 0, max: ESSENCE_MAX_BY_LEVEL[0], level: 0, unlocked: false },
+                grace: { current: 0, max: ESSENCE_MAX_BY_LEVEL[0], level: 0, unlocked: false },
+                esoteric: { current: 0, max: ESSENCE_MAX_BY_LEVEL[0], level: 0, unlocked: false },
+
+                dailyQuests: [
+                    { id: 1, text: '30 min cardio', xp: 20, essence: { nen: 8, ki: 2, grace: 3, esoteric: 0 }, completed: false },
+                    { id: 2, text: 'Méditation 20 min', xp: 25, essence: { nen: 5, ki: 3, grace: 10, esoteric: 0 }, completed: false },
+                    { id: 3, text: '1h apprentissage (cours, langue, code)', xp: 40, essence: { nen: 5, ki: 8, grace: 2, esoteric: 5 }, completed: false },
+                    { id: 4, text: 'Musculation/Combat 45 min', xp: 35, essence: { nen: 15, ki: 5, grace: 2, esoteric: 2 }, completed: false },
+                    { id: 5, text: 'Lecture spirituelle 30 min', xp: 30, essence: { nen: 3, ki: 2, grace: 15, esoteric: 5 }, completed: false }
+                ],
+                specialChallenges: [
+                    { id: 101, text: 'Jeûne intermittent complet (24h)', xp: 150, essence: { nen: 20, ki: 30, grace: 40, esoteric: 10 }, completed: false },
+                    { id: 102, text: 'Méditation 3h sans interruption', xp: 200, essence: { nen: 30, ki: 20, grace: 100, esoteric: 30 }, completed: false },
+                    { id: 103, text: 'Apprendre 3 langues', xp: 300, essence: { nen: 20, ki: 50, grace: 10, esoteric: 40 }, completed: false },
+                    { id: 104, text: 'Combattre/Sparring 10 fois', xp: 250, essence: { nen: 80, ki: 40, grace: 20, esoteric: 20 }, completed: false }
+                ],
+                weeklyQuests: [
+                    { id: 201, text: 'Parcourir 50 km (sport)', xp: 500, essence: { nen: 100, ki: 50, grace: 30, esoteric: 20 }, completed: false },
+                    { id: 202, text: 'Prier/Méditer 10h total', xp: 600, essence: { nen: 50, ki: 30, grace: 200, esoteric: 50 }, completed: false },
+                    { id: 203, text: 'Maîtriser 1 nouvelle compétence', xp: 400, essence: { nen: 40, ki: 60, grace: 20, esoteric: 80 }, completed: false }
+                ],
+
+                // Seul l'état « déverrouillé » des capacités est sauvegardé
+                unlockedAbilities: [1],
+
+                wins: 0,
+                questsDone: 0,
+                grimoire: { sessions: {}, lastDone: {}, totalSessions: 0, streak: 0, lastPracticeDay: null },
+                training: { units: {}, log: [] },
+                combat: { defeated: {}, lastWin: {}, voice: true },
+                measures: {},
+                feelings: [],
+                nextQuestId: 1000,
+                lastDailyReset: todayKey(),
+                lastWeeklyReset: weekKey()
+            };
+        }
+
+        let gameState = createInitialState();
+
+        // Charger depuis localStorage (compatible avec les anciennes sauvegardes)
+        function loadGame() {
+            let saved = null;
+            try {
+                saved = JSON.parse(localStorage.getItem(SAVE_KEY));
+            } catch (e) {
+                saved = null;
+            }
+            if (!saved) return;
+
+            // Anciennes sauvegardes : ennemis/capacités étaient stockés dans la partie
+            if (Array.isArray(saved.abilities)) {
+                saved.unlockedAbilities = saved.abilities.filter(a => a.unlocked).map(a => a.id);
+            }
+            if (saved.questsDone === undefined) {
+                saved.questsDone = ['dailyQuests', 'specialChallenges', 'weeklyQuests']
+                    .reduce((n, k) => n + (saved[k] || []).filter(q => q.completed).length, 0);
+            }
+            delete saved.abilities;
+            delete saved.enemies;
+            delete saved.lastSave;
+            // Évite que les nouvelles quêtes perso entrent en collision avec les IDs 101+ / 201+
+            if (saved.nextQuestId !== undefined && saved.nextQuestId < 1000) saved.nextQuestId = 1000;
+
+            Object.assign(gameState, saved);
+            gameState.xpMax = xpForLevel(gameState.level);
+
+            // Anciennes sauvegardes : le Nen était marqué « unlocked » dès le départ
+            Object.keys(ESSENCE_UNLOCK_LEVEL).forEach(type => {
+                gameState[type].unlocked = gameState[type].level >= 1;
+            });
+
+            // Rattrape les déblocages manqués par l'ancienne version (sans popups)
+            processProgress(true);
+        }
+
+        function saveGame() {
+            try {
+                localStorage.setItem(SAVE_KEY, JSON.stringify(gameState));
+            } catch (e) {
+                // Stockage indisponible (navigation privée...) : le jeu continue sans sauvegarde
+            }
+        }
+
+        // Remise à zéro des quêtes quotidiennes (chaque jour) et hebdomadaires (chaque lundi)
+        function resetPeriodicQuests() {
+            const today = todayKey();
+            const week = weekKey();
+            let changed = false;
+            if (gameState.lastDailyReset !== today) {
+                gameState.dailyQuests.forEach(q => q.completed = false);
+                gameState.lastDailyReset = today;
+                changed = true;
+            }
+            if (gameState.lastWeeklyReset !== week) {
+                gameState.weeklyQuests.forEach(q => q.completed = false);
+                gameState.lastWeeklyReset = week;
+                changed = true;
+            }
+            return changed;
+        }
+
+        // Ajoute XP + essences (quête ou combat)
+        function grantRewards(xp, essence) {
+            gameState.xp += xp;
+            Object.keys(ESSENCE_UNLOCK_LEVEL).forEach(type => {
+                const amount = essence[type] || 0;
+                gameState.essence += amount;
+                gameState[type].current += amount;
+            });
+        }
+
+        // Gère montées de niveau, éveil et progression des essences, déblocage des capacités
+        function processProgress(silent = false) {
+            const messages = [];
+
+            // 1. Niveaux du joueur
+            while (gameState.xp >= gameState.xpMax) {
+                gameState.xp -= gameState.xpMax;
+                gameState.level++;
+                gameState.xpMax = xpForLevel(gameState.level);
+                gameState.stats.force += 4;
+                gameState.stats.endurance += 4;
+                gameState.stats.vitesse += 3;
+                gameState.stats.intelligence += 3;
+            }
+
+            // 2. Essences
+            Object.keys(ESSENCE_UNLOCK_LEVEL).forEach(type => {
+                const ess = gameState[type];
+
+                // Éveil dès que le niveau requis est atteint (>= et non ===, pour ne jamais le rater)
+                if (ess.level === 0 && gameState.level >= ESSENCE_UNLOCK_LEVEL[type]) {
+                    ess.level = 1;
+                    ess.unlocked = true;
+                    ess.max = ESSENCE_MAX_BY_LEVEL[1];
+                    messages.push(ESSENCE_UNLOCK_MSG[type]);
+                }
+
+                // Progression : une jauge pleine fait monter l'essence de niveau
+                if (ess.level >= 1) {
+                    while (ess.level < ESSENCE_MAX_LEVEL && ess.current >= ess.max) {
+                        ess.current -= ess.max;
+                        ess.level++;
+                        ess.max = ESSENCE_MAX_BY_LEVEL[Math.min(ess.level, ESSENCE_MAX_BY_LEVEL.length - 1)];
+                        messages.push([`${ESSENCE_LABEL[type]} niveau ${ess.level} !`, `Ton ${ESSENCE_LABEL[type]} atteint le rang « ${essenceLevelName(type, ess.level)} ».`]);
+                    }
+                    if (ess.level >= ESSENCE_MAX_LEVEL) {
+                        ess.max = ESSENCE_MAX_BY_LEVEL[ESSENCE_MAX_LEVEL];
+                        ess.current = Math.min(ess.current, ess.max);
+                    }
+                } else {
+                    ess.max = ESSENCE_MAX_BY_LEVEL[0];
+                }
+            });
+
+            // 3. Capacités
+            ABILITIES.forEach(ability => {
+                if (gameState.unlockedAbilities.includes(ability.id)) return;
+                const r = ability.req;
+                const ok = gameState.level >= (r.level || 0)
+                    && Object.keys(ESSENCE_UNLOCK_LEVEL).every(type => !r[type] || gameState[type].level >= r[type]);
+                if (ok) {
+                    gameState.unlockedAbilities.push(ability.id);
+                    messages.push([`${ability.name} Déverrouillé !`, ability.desc]);
+                }
+            });
+
+            if (!silent) messages.forEach(([title, text]) => showUnlock(title, text));
+        }
+
+        // Rendu
+        function render() {
+            document.getElementById('displayLevel').textContent = gameState.level;
+            document.getElementById('displayXp').textContent = gameState.xp;
+            document.getElementById('displayXpMax').textContent = gameState.xpMax;
+            document.getElementById('displayEssence').textContent = gameState.essence;
+            document.getElementById('xpBar').style.width = Math.min(100, (gameState.xp / gameState.xpMax * 100)) + '%';
+
+            document.getElementById('statForce').textContent = Math.floor(gameState.stats.force);
+            document.getElementById('statEndurance').textContent = Math.floor(gameState.stats.endurance);
+            document.getElementById('statVitesse').textContent = Math.floor(gameState.stats.vitesse);
+            document.getElementById('statIntelligence').textContent = Math.floor(gameState.stats.intelligence);
+
+            const ranks = ['F', 'F', 'E', 'D', 'C', 'B', 'A', 'S', 'SS', 'SSS'];
+            const rankIdx = Math.min(Math.floor((gameState.level - 1) / 10), ranks.length - 1);
+            document.getElementById('displayRank').textContent = ranks[rankIdx];
+
+            // Phases alignées sur l'onglet Progression (1-15, 16-35, 36-65, 66-99, 100+)
+            const phases = [[100, 'Divinité'], [66, 'Sage Divin'], [36, 'Guerrier Ki'], [16, 'Nen User'], [1, 'Humain']];
+            document.getElementById('displayPhase').textContent = phases.find(([min]) => gameState.level >= min)[1];
+
+            Object.keys(ESSENCE_UNLOCK_LEVEL).forEach(type => updateEssenceDisplay(type, gameState[type]));
+
+            renderQuests();
+            renderAbilities();
+            renderGrimoire();
+            renderTraining();
+            renderManifestation();
+
+            document.getElementById('questsCompleted').textContent = gameState.questsDone;
+            document.getElementById('abilitiesCount').textContent = gameState.unlockedAbilities.length;
+            document.getElementById('winsCount').textContent = gameState.wins;
+            const essenceMasteries = Object.keys(ESSENCE_UNLOCK_LEVEL).filter(t => gameState[t].level >= ESSENCE_MAX_LEVEL).length;
+            document.getElementById('masteriesCount').textContent = essenceMasteries;
+
+            updatePlayerPower();
+            renderEnemySelect();
+
+            saveGame();
+        }
+
+        function essenceLevelName(type, level) {
+            const levelNames = {
+                nen: ['Verrouillé', 'Novice', 'Initié', 'Maître', 'Transcendant'],
+                ki: ['Verrouillé', 'Novice', 'Initié', 'Maître', 'Cosmique'],
+                grace: ['Verrouillé', 'Novice', 'Bénédiction', 'Sainteté', 'Divinité'],
+                esoteric: ['Verrouillé', 'Éveillé', 'Maîtrisé', 'Transcendant', 'Absolu']
+            };
+            return levelNames[type][Math.min(level, levelNames[type].length - 1)];
+        }
+
+        function updateEssenceDisplay(type, essence) {
+            const name = essenceLevelName(type, essence.level);
+            const percent = Math.min(100, (essence.current / essence.max) * 100);
+            let text = `${Math.floor(essence.current)}/${essence.max}`;
+            if (essence.level === 0) text = `${Math.floor(essence.current)} stocké • éveil Lvl ${ESSENCE_UNLOCK_LEVEL[type]}`;
+            else if (essence.level >= ESSENCE_MAX_LEVEL) text = 'MAX';
+
+            document.getElementById(type + 'Level').textContent = name;
+            document.getElementById(type + 'Text').textContent = text;
+            document.getElementById(type + 'Bar').style.width = (essence.level >= ESSENCE_MAX_LEVEL ? 100 : percent) + '%';
+            document.getElementById(type + 'DetailLevel').textContent = `${name} (${essence.level}/${ESSENCE_MAX_LEVEL})`;
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        function questListHtml(quests, type) {
+            return quests.map(q => `
+                <div class="quest-item ${q.completed ? 'completed' : ''}">
+                    <input type="checkbox" class="quest-checkbox" ${q.completed ? 'checked disabled' : ''} onchange="toggleQuest('${type}', ${q.id})">
+                    <div class="quest-content">
+                        <div class="quest-title">${escapeHtml(q.text)}</div>
+                        <div class="quest-reward">+<span class="quest-xp">${q.xp} XP</span> • Essence +${q.essence.nen + q.essence.ki + q.essence.grace + q.essence.esoteric}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderQuests() {
+            document.getElementById('dailyQuestsList').innerHTML = questListHtml(gameState.dailyQuests, 'daily');
+            document.getElementById('specialChallengesList').innerHTML = questListHtml(gameState.specialChallenges, 'special');
+            document.getElementById('weeklyQuestsList').innerHTML = questListHtml(gameState.weeklyQuests, 'weekly');
+        }
+
+        function abilityReqText(req) {
+            const parts = [`Lvl ${req.level}`];
+            Object.keys(ESSENCE_UNLOCK_LEVEL).forEach(type => {
+                if (req[type]) parts.push(`${ESSENCE_LABEL[type]} ${req[type]}`);
+            });
+            return parts.join(' • ');
+        }
+
+        function renderAbilities() {
+            document.getElementById('abilitiesGrid').innerHTML = ABILITIES.map(a => {
+                const unlocked = gameState.unlockedAbilities.includes(a.id);
+                return `
+                <div class="ability-card ${unlocked ? '' : 'locked'}">
+                    ${!unlocked ? '<span class="ability-lock">🔒</span>' : ''}
+                    <div class="ability-name">${a.name}</div>
+                    <div class="ability-level">${a.desc}</div>
+                    <div style="font-size: 0.75rem; color: #888; margin-top: 0.5rem;">
+                        ${unlocked ? '✓ Déverrouillé' : abilityReqText(a.req)}
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function getPlayerPower() {
+            return gameState.stats.force * 2 + gameState.stats.endurance * 1.5 + gameState.level * 5;
+        }
+
+        function updatePlayerPower() {
+            document.getElementById('playerPower').textContent = Math.floor(getPlayerPower());
+        }
+
+        // Une quête cochée est validée définitivement (jusqu'à sa réinitialisation) :
+        // plus de farm d'XP en cochant/décochant.
+        function toggleQuest(type, questId) {
+            resetPeriodicQuests();
+            const lists = { daily: gameState.dailyQuests, special: gameState.specialChallenges, weekly: gameState.weeklyQuests };
+            const quest = lists[type].find(q => q.id === questId);
+            if (!quest || quest.completed) {
+                render();
+                return;
+            }
+
+            quest.completed = true;
+            gameState.questsDone++;
+            grantRewards(quest.xp, quest.essence);
+
+            gameState.stats.force += 2;
+            gameState.stats.endurance += 2;
+            gameState.stats.vitesse += 1.5;
+            gameState.stats.intelligence += 1.5;
+
+            processProgress();
+            render();
+        }
+
+        function showUnlock(title, text) {
+            popupQueue.push([title, text]);
+            if (!popupOpen) showNextPopup();
+        }
+
+        // File d'attente : plusieurs déblocages simultanés s'affichent l'un après l'autre
+        const popupQueue = [];
+        let popupOpen = false;
+
+        function showNextPopup() {
+            const next = popupQueue.shift();
+            if (!next) {
+                popupOpen = false;
+                document.getElementById('unlockPopup').classList.remove('show');
+                document.getElementById('overlay').classList.remove('show');
+                return;
+            }
+            popupOpen = true;
+            document.getElementById('popupTitle').textContent = next[0];
+            document.getElementById('popupText').textContent = next[1];
+            document.getElementById('unlockPopup').classList.add('show');
+            document.getElementById('overlay').classList.add('show');
+        }
+
+        function closePopup() {
+            showNextPopup();
+        }
+
+        function addCustomQuest(type) {
+            const inputId = type === 'daily' ? 'newQuestInput' : 'newChallengeInput';
+            const input = document.getElementById(inputId);
+            const text = input.value.trim();
+            if (!text) return;
+
+            const newQuest = {
+                id: gameState.nextQuestId++,
+                text: text,
+                xp: type === 'daily' ? 30 : 100,
+                essence: { nen: 10, ki: 5, grace: 5, esoteric: 2 },
+                completed: false
+            };
+
+            if (type === 'daily') gameState.dailyQuests.push(newQuest);
+            else gameState.specialChallenges.push(newQuest);
+
+            input.value = '';
+            render();
+        }
+
+        function resetGame() {
+            if (!confirm('Réinitialiser toute ta progression ? Cette action est irréversible.')) return;
+            gameState = createInitialState();
+            document.getElementById('battleResult').textContent = '';
+            render();
+        }
+
+        function switchTab(tabName, button) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            document.getElementById(tabName).classList.add('active');
+            if (button) button.classList.add('active');
+        }
+
+        // ================= ENTRAÎNEMENT : équivalences effort réel → points =================
+        // per       : quantité à cumuler pour gagner +1 point
+        // maxEntry  : quantité maximale crédible pour un seul enregistrement
+        // milestone : défi d'exemple affiché (« 1 000 pompes = +6 Force »)
+        const TRAINING = [
+            {
+                key: 'force', name: 'Force', icon: '💪', color: '#ff9800',
+                desc: 'Puissance musculaire : pousser, tirer, soulever. Augmente ta puissance de combat (×2).',
+                activities: [
+                    { id: 'pompes', name: 'Pompes', unit: 'pompes', per: 150, maxEntry: 500, milestone: 1000, tip: 'Corps gainé, poitrine jusqu\'à 5 cm du sol. Débutant : sur les genoux, ça compte.' },
+                    { id: 'tractions', name: 'Tractions', unit: 'tractions', per: 40, maxEntry: 150, milestone: 300, tip: 'Menton au-dessus de la barre, bras tendus en bas. Débutant : tractions négatives (descente lente).' },
+                    { id: 'squats', name: 'Squats (poids du corps)', unit: 'squats', per: 200, maxEntry: 600, milestone: 2000, tip: 'Cuisses au moins parallèles au sol, talons au sol, dos droit.' },
+                    { id: 'dips', name: 'Dips', unit: 'dips', per: 60, maxEntry: 200, milestone: 500, tip: 'Sur deux chaises stables ou des barres parallèles. Coudes à 90°.' },
+                    { id: 'muscu', name: 'Séance de musculation (45 min+)', unit: 'séances', per: 2, maxEntry: 2, milestone: 20, tip: 'Une séance complète en salle ou à la maison avec charges.' },
+                    { id: 'gainage', name: 'Gainage (planche)', unit: 'minutes', per: 10, maxEntry: 30, milestone: 60, tip: 'Minutes cumulées de planche, toutes séries confondues.' }
+                ]
+            },
+            {
+                key: 'endurance', name: 'Endurance', icon: '🫀', color: '#4caf50',
+                desc: 'Cardio et résistance : tenir dans la durée. Augmente ta puissance de combat (×1,5).',
+                activities: [
+                    { id: 'course', name: 'Course à pied', unit: 'km', per: 10, maxEntry: 50, milestone: 100, tip: 'À allure où tu peux encore parler. Augmente le volume de 10 % max par semaine.' },
+                    { id: 'velo', name: 'Vélo', unit: 'km', per: 30, maxEntry: 200, milestone: 300, tip: 'Vélo de route, VTT ou vélo d\'appartement.' },
+                    { id: 'natation', name: 'Natation', unit: 'mètres', per: 2000, maxEntry: 6000, milestone: 10000, tip: 'Toutes nages. 2 000 m ≈ 80 longueurs de bassin de 25 m.' },
+                    { id: 'corde', name: 'Corde à sauter', unit: 'minutes', per: 30, maxEntry: 90, milestone: 150, tip: 'Minutes cumulées de saut effectif.' },
+                    { id: 'marche', name: 'Marche / randonnée', unit: 'km', per: 15, maxEntry: 50, milestone: 100, tip: '15 km ≈ 20 000 pas.' },
+                    { id: 'burpees', name: 'Burpees', unit: 'burpees', per: 150, maxEntry: 400, milestone: 1000, tip: 'Pompe au sol + saut bras levés. L\'exercice cardio le plus complet sans matériel.' }
+                ]
+            },
+            {
+                key: 'vitesse', name: 'Vitesse', icon: '⚡', color: '#2196f3',
+                desc: 'Explosivité, réflexes et agilité : frapper et réagir plus vite.',
+                activities: [
+                    { id: 'sprints', name: 'Sprints (30 à 100 m)', unit: 'sprints', per: 30, maxEntry: 40, milestone: 200, tip: 'À fond, récupération complète entre chaque (1 à 2 min). Échauffe-toi bien avant.' },
+                    { id: 'shadow', name: 'Shadow boxing / sac de frappe', unit: 'rounds de 3 min', per: 10, maxEntry: 20, milestone: 100, tip: 'Rounds de 3 min à haute intensité, 1 min de repos.' },
+                    { id: 'sparring', name: 'Sparring', unit: 'rounds', per: 8, maxEntry: 15, milestone: 50, tip: 'Toujours avec protections et un partenaire de confiance.' },
+                    { id: 'agilite', name: 'Agilité (échelle de rythme, cônes)', unit: 'minutes', per: 30, maxEntry: 60, milestone: 300, tip: 'Appuis rapides, changements de direction.' },
+                    { id: 'reflexes', name: 'Entraînement des réflexes', unit: 'séances de 10 min', per: 5, maxEntry: 3, milestone: 30, tip: 'Balle de réaction, attraper une règle qui tombe, appli de temps de réaction.' },
+                    { id: 'escaliers', name: 'Montées d\'escaliers en sprint', unit: 'montées', per: 20, maxEntry: 30, milestone: 100, tip: 'Un étage ou plus, à fond, redescente en marchant.' }
+                ]
+            },
+            {
+                key: 'intelligence', name: 'Intelligence', icon: '🧠', color: '#9c27b0',
+                desc: 'Savoir, réflexion et apprentissage : comprendre plus vite et plus loin.',
+                activities: [
+                    { id: 'lecture', name: 'Lecture', unit: 'pages', per: 100, maxEntry: 300, milestone: 1000, tip: 'Livres de fond (essais, classiques, sciences). 1 000 pages ≈ 3 à 4 livres.' },
+                    { id: 'etude', name: 'Étude / cours', unit: 'heures', per: 3, maxEntry: 10, milestone: 30, tip: 'Temps de concentration réelle, téléphone éloigné.' },
+                    { id: 'langue', name: 'Langue étrangère', unit: 'heures', per: 2, maxEntry: 6, milestone: 20, tip: 'Appli, cours, conversation, séries en VO avec sous-titres VO.' },
+                    { id: 'code', name: 'Programmation / projet', unit: 'heures', per: 3, maxEntry: 12, milestone: 30, tip: 'Construire quelque chose de concret.' },
+                    { id: 'echecs', name: 'Échecs / casse-têtes', unit: 'parties', per: 10, maxEntry: 20, milestone: 100, tip: 'Parties d\'échecs ou séries de 10 problèmes de logique.' },
+                    { id: 'fiches', name: 'Fiches de synthèse', unit: 'fiches', per: 5, maxEntry: 5, milestone: 30, tip: 'Résumer par écrit, de mémoire, ce que tu as appris : la méthode la plus efficace pour retenir.' }
+                ]
+            }
+        ];
+
+        const TRAINING_XP_PER_POINT = 15;
+        const TRAINING_ESSENCE_PER_POINT = {
+            force: { nen: 5, ki: 1, grace: 0, esoteric: 0 },
+            endurance: { nen: 3, ki: 3, grace: 0, esoteric: 0 },
+            vitesse: { nen: 3, ki: 3, grace: 0, esoteric: 0 },
+            intelligence: { nen: 0, ki: 3, grace: 1, esoteric: 2 }
+        };
+
+        function findActivity(id) {
+            for (const stat of TRAINING) {
+                const act = stat.activities.find(a => a.id === id);
+                if (act) return { stat, act };
+            }
+            return null;
+        }
+
+        function formatNum(n) {
+            return Number(n).toLocaleString('fr-FR', { maximumFractionDigits: 1 });
+        }
+
+        function trainingPointsFor(statKey) {
+            const stat = TRAINING.find(s => s.key === statKey);
+            return stat.activities.reduce((n, a) => n + Math.floor((gameState.training.units[a.id] || 0) / a.per), 0);
+        }
+
+        // Applique (ou retire, si amount < 0) une quantité d'effort et renvoie les points gagnés
+        function applyTraining(actId, amount) {
+            const { stat, act } = findActivity(actId);
+            const before = gameState.training.units[actId] || 0;
+            const after = Math.max(0, before + amount);
+            gameState.training.units[actId] = after;
+            const points = Math.floor(after / act.per) - Math.floor(before / act.per);
+            if (points !== 0) {
+                gameState.stats[stat.key] = Math.max(0, gameState.stats[stat.key] + points);
+                const ess = TRAINING_ESSENCE_PER_POINT[stat.key];
+                const scaled = { nen: ess.nen * points, ki: ess.ki * points, grace: ess.grace * points, esoteric: ess.esoteric * points };
+                if (points > 0) {
+                    grantRewards(points * TRAINING_XP_PER_POINT, scaled);
+                } else {
+                    // Annulation : on retire XP et essence sans jamais faire perdre de niveau
+                    gameState.xp = Math.max(0, gameState.xp + points * TRAINING_XP_PER_POINT);
+                    Object.keys(scaled).forEach(t => {
+                        gameState[t].current = Math.max(0, gameState[t].current + scaled[t]);
+                        gameState.essence = Math.max(0, gameState.essence + scaled[t]);
+                    });
+                }
+            }
+            return points;
+        }
+
+        function logTraining(actId) {
+            const found = findActivity(actId);
+            if (!found) return;
+            const { stat, act } = found;
+            const input = document.getElementById('train-' + actId);
+            const amount = parseFloat(String(input.value).replace(',', '.'));
+            if (!amount || amount <= 0) {
+                input.focus();
+                return;
+            }
+            if (amount > act.maxEntry) {
+                showUnlock('Quantité trop élevée', `Maximum ${formatNum(act.maxEntry)} ${act.unit} par enregistrement. Si tu en as fait plus, enregistre en plusieurs fois, et pense à la récupération !`);
+                return;
+            }
+
+            const points = applyTraining(actId, amount);
+            gameState.training.log.unshift({ act: actId, amount, points, date: todayKey(), ts: Date.now() });
+            gameState.training.log = gameState.training.log.slice(0, 50);
+            input.value = '';
+
+            if (points > 0) {
+                showUnlock(`+${points} ${stat.name} !`, `${act.name} : tu as franchi un palier. +${points * TRAINING_XP_PER_POINT} XP.`);
+            }
+            processProgress();
+            render();
+        }
+
+        // Annule le dernier enregistrement (uniquement s'il date d'aujourd'hui)
+        function undoLastTraining() {
+            const last = gameState.training.log[0];
+            if (!last || last.date !== todayKey()) return;
+            applyTraining(last.act, -last.amount);
+            gameState.training.log.shift();
+            render();
+        }
+
+        function renderTraining() {
+            // Conserve les quantités tapées mais pas encore ajoutées
+            const pending = {};
+            document.querySelectorAll('#trainingStats input').forEach(i => { if (i.value) pending[i.id] = i.value; });
+            document.getElementById('trainingStats').innerHTML = TRAINING.map(stat => {
+                const fromTraining = trainingPointsFor(stat.key);
+                return `<div class="card train-card" style="--stat-color:${stat.color}">
+                    <div class="train-head">
+                        <div>
+                            <div class="card-title" style="margin-bottom:0.25rem;">${stat.icon} ${stat.name}</div>
+                            <div class="train-desc">${stat.desc}</div>
+                        </div>
+                        <div class="train-total">
+                            <div class="stat-number">${Math.floor(gameState.stats[stat.key])}</div>
+                            <div class="train-from">dont +${fromTraining} par l'entraînement</div>
+                        </div>
+                    </div>
+                    ${stat.activities.map(act => {
+                        const total = gameState.training.units[act.id] || 0;
+                        const progress = total % act.per;
+                        return `<div class="train-row">
+                            <div class="train-info">
+                                <div class="train-name">${act.name}</div>
+                                <div class="train-rate"><strong>${formatNum(act.per)} ${act.unit} = +1 ${stat.name}</strong> • Défi : ${formatNum(act.milestone)} ${act.unit} = +${Math.floor(act.milestone / act.per)} ${stat.name}</div>
+                                <div class="train-tip">${act.tip}</div>
+                                <div class="train-progress">
+                                    <div class="train-bar"><div class="train-fill" style="width:${progress / act.per * 100}%"></div></div>
+                                    <span>${formatNum(progress)}/${formatNum(act.per)} vers le prochain point • Total : ${formatNum(total)} ${act.unit}</span>
+                                </div>
+                            </div>
+                            <div class="train-input">
+                                <input type="number" min="0" step="any" inputmode="decimal" id="train-${act.id}" placeholder="${act.unit}" aria-label="Quantité de ${act.name}" onkeydown="if(event.key==='Enter') logTraining('${act.id}')">
+                                <button onclick="logTraining('${act.id}')">+ Ajouter</button>
+                            </div>
+                        </div>`;
+                    }).join('')}
+                </div>`;
+            }).join('');
+
+            Object.keys(pending).forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = pending[id];
+            });
+
+            const log = gameState.training.log;
+            const canUndo = log.length > 0 && log[0].date === todayKey();
+            document.getElementById('trainingLog').innerHTML = log.length === 0
+                ? '<div class="train-empty">Aucun entraînement enregistré pour l\'instant.</div>'
+                : log.slice(0, 15).map((e, i) => {
+                    const found = findActivity(e.act);
+                    if (!found) return '';
+                    const d = new Date(e.ts);
+                    return `<div class="log-row">
+                        <span class="log-date">${d.toLocaleDateString('fr-FR')}</span>
+                        <span class="log-what">${found.act.name} : ${formatNum(e.amount)} ${found.act.unit}</span>
+                        <span class="log-points">${e.points > 0 ? `+${e.points} ${found.stat.name}` : ''}</span>
+                        ${i === 0 && canUndo ? '<button class="log-undo" onclick="undoLastTraining()">Annuler</button>' : ''}
+                    </div>`;
+                }).join('');
+        }
+
+        // ================= COMBAT : séances guidées réelles =================
+        // Lexique des gestes (pour un droitier : pied gauche devant ; inverser si gaucher)
+        const MOVES = [
+            { name: 'Garde', how: 'Pieds largeur d\'épaules, pied gauche devant, pointe du pied arrière tournée vers l\'extérieur. Poings au niveau des pommettes, coudes serrés contre les côtes, menton baissé, genoux souples.' },
+            { name: 'Jab (1)', how: 'Poing avant lancé droit devant, en tournant le poing paume vers le sol à l\'impact. Épaule avant qui protège le menton. Retour immédiat en garde, aussi vite qu\'à l\'aller.' },
+            { name: 'Direct (2)', how: 'Poing arrière lancé droit. Pivote sur la pointe du pied arrière et tourne les hanches : la puissance vient du sol. Ne verrouille jamais le coude.' },
+            { name: 'Crochet avant (3)', how: 'Coude levé à 90°, avant-bras parallèle au sol. Pivote sur le pied avant et tourne le buste d\'un bloc. Le poing reste à hauteur de tête.' },
+            { name: 'Crochet arrière (4)', how: 'Même geste avec le bras arrière, en pivotant sur le pied arrière.' },
+            { name: 'Uppercut (5 / 6)', how: 'Fléchis légèrement les genoux, puis remonte de bas en haut, paume vers toi. La force vient des jambes et des hanches, pas du bras seul.' },
+            { name: 'Esquive rotative', how: 'Petite rotation du buste et flexion des genoux pour sortir la tête de la ligne d\'un direct. Les yeux restent devant.' },
+            { name: 'Esquive en U', how: 'Fléchis les genoux pour passer sous un crochet imaginaire en dessinant un U avec la tête, de gauche à droite ou l\'inverse. Ne te penche pas en avant.' },
+            { name: 'Parade', how: 'Dévie un coup imaginaire avec la paume ou l\'avant-bras, sans tendre le bras. Garde serrée juste après.' },
+            { name: 'Déplacements', how: 'Avance avec le pied avant, recule avec le pied arrière, sur la pointe des pieds. Ne croise jamais les jambes. Petits pas, toujours en garde.' },
+            { name: 'Teep (coup de pied avant)', how: 'Monte le genou avant puis pousse vers l\'avant avec la plante du pied, comme pour fermer une porte. Garde haute.' },
+            { name: 'Low kick', how: 'Pivote sur le pied avant, tourne la hanche et frappe avec le tibia à hauteur de cuisse. La jambe reste tendue mais pas verrouillée, le bras du même côté descend pour l\'équilibre.' },
+            { name: 'Middle kick', how: 'Même mécanique que le low kick, frappe à hauteur des côtes. Commence lentement pour la souplesse.' },
+            { name: 'Genou', how: 'Saisis une nuque imaginaire à deux mains, tire vers le bas et monte le genou arrière en poussant les hanches vers l\'avant.' },
+            { name: 'Sprawl', how: 'Défense contre une saisie aux jambes : jette les jambes en arrière, hanches vers le sol, puis reviens vite en garde.' }
+        ];
+
+        // Une séance réelle par ennemi (même ordre que ENEMIES)
+        const COMBAT_PLANS = [
+            { rounds: 3, roundSec: 120, restSec: 60, callEvery: 20, level: 1, focus: 'Garde, jab, direct, déplacements',
+              finisher: null },
+            { rounds: 4, roundSec: 120, restSec: 60, callEvery: 18, level: 2, focus: 'Crochets, esquive rotative, enchaînements à 3 coups',
+              finisher: { sec: 60, text: 'Pompes : un maximum en 1 minute, en gardant le corps gainé.' } },
+            { rounds: 5, roundSec: 180, restSec: 60, callEvery: 18, level: 3, focus: 'Uppercuts, esquive en U, low kicks',
+              finisher: { sec: 60, text: '30 squats sautés puis gainage jusqu\'à la fin de la minute.' } },
+            { rounds: 6, roundSec: 180, restSec: 60, callEvery: 15, level: 3, focus: 'Combinaisons longues et respiration au combat (expire sur chaque coup)',
+              finisher: { sec: 90, text: 'Shadow lent et précis : chaque coup en 3 secondes, en respirant avec le geste, comme un tai-chi.' } },
+            { rounds: 8, roundSec: 180, restSec: 60, callEvery: 15, level: 4, focus: 'Pieds-poings : teep, middle kick, genoux',
+              finisher: { sec: 120, text: '20 burpees puis 20 sprawls, le plus vite possible en restant propre.' } },
+            { rounds: 10, roundSec: 180, restSec: 60, callEvery: 12, level: 4, focus: 'Rythme élevé et rafales',
+              finisher: { sec: 120, text: 'Rafale de directs 20 secondes / 10 secondes de repos, jusqu\'à la fin.' } },
+            { rounds: 12, roundSec: 180, restSec: 60, callEvery: 12, level: 5, focus: 'Distance d\'un championnat de boxe : 12 rounds',
+              finisher: { sec: 120, text: '50 pompes et 50 squats, répartis comme tu veux.' } },
+            { rounds: 12, roundSec: 180, restSec: 45, callEvery: 10, level: 5, focus: 'Le combat ultime : 12 rounds, repos réduits',
+              finisher: { sec: 180, text: '100 burpees : le plus loin possible en 3 minutes.' } }
+        ];
+
+        // Consignes par niveau (cumulatives)
+        const COMBAT_CALLS = [
+            ['Jab, jab', 'Jab, direct', 'Double jab, direct', 'Déplacements : avance, recule, en garde', 'Jab en avançant', 'Jab, puis recule d\'un pas', 'Direct puissant, pivote le pied arrière', 'Déplacement latéral, puis jab'],
+            ['Jab, direct, crochet', 'Crochet avant, crochet arrière', 'Esquive rotative, puis direct', 'Jab, esquive rotative, direct', 'Direct, crochet, direct', 'Parade, puis jab, direct', 'Double crochet avant'],
+            ['Jab, direct, uppercut arrière', 'Esquive en U, puis crochet', 'Low kick arrière', 'Jab, direct, low kick', 'Uppercut, crochet, même côté', 'Esquive en U des deux côtés, puis un, deux', 'Corps : crochet au foie, puis crochet au visage'],
+            ['Teep avant, puis jab, direct', 'Middle kick arrière', 'Saisie, genou, genou', 'Jab, direct, middle kick', 'Sprawl, puis remonte et un, deux', 'Teep, low kick'],
+            ['Un, deux, trois, deux, low kick', 'Rafale de directs 10 secondes !', 'Esquive, esquive, uppercut, crochet', 'Jab, direct, crochet, middle kick, genou', 'Teep, un, deux, sprawl', 'Quatre directs, deux crochets, un uppercut']
+        ];
+
+        const WARMUP_CALLS = ['Corde à sauter imaginaire, sur la pointe des pieds', 'Rotations des épaules et des poignets', 'Rotations des hanches et des chevilles', 'Montées de genoux', 'Shadow boxing léger, sans forcer', 'Talons-fesses', 'Fentes avant alternées', 'Pas chassés en garde'];
+        const REST_CALLS = ['Respire : inspire par le nez, expire longuement par la bouche', 'Reste debout, marche, secoue les bras', 'Bois une gorgée d\'eau', 'Relâche les épaules et la mâchoire'];
+        const COOLDOWN_CALLS = ['Marche lentement et laisse le souffle redescendre', 'Étire les épaules et les pectoraux', 'Étire les quadriceps et les mollets', 'Cohérence cardiaque : inspire 5 secondes, expire 5 secondes'];
+
+        function shuffle(arr) {
+            const a = arr.slice();
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+        }
+
+        function buildFightSegments(plan) {
+            const pool = COMBAT_CALLS.slice(0, plan.level).flat();
+            const segs = [{ kind: 'warmup', label: 'ÉCHAUFFEMENT', sec: 180, every: 30, calls: WARMUP_CALLS }];
+            for (let r = 1; r <= plan.rounds; r++) {
+                segs.push({ kind: 'round', label: `ROUND ${r}/${plan.rounds}`, round: r, sec: plan.roundSec, every: plan.callEvery, calls: shuffle(pool) });
+                if (r < plan.rounds) segs.push({ kind: 'rest', label: 'REPOS', sec: plan.restSec, every: 20, calls: REST_CALLS });
+            }
+            if (plan.finisher) segs.push({ kind: 'finisher', label: 'FINISHER', sec: plan.finisher.sec, every: plan.finisher.sec, calls: [plan.finisher.text] });
+            segs.push({ kind: 'cooldown', label: 'RETOUR AU CALME', sec: 120, every: 30, calls: COOLDOWN_CALLS });
+            return segs;
+        }
+
+        function planMinutes(plan) {
+            return Math.round(buildFightSegments(plan).reduce((n, s) => n + s.sec, 0) / 60);
+        }
+
+        function enemyUnlocked(idx) {
+            return idx === 0 || (gameState.combat.defeated[idx - 1] || 0) > 0;
+        }
+
+        function renderEnemySelect() {
+            const power = getPlayerPower();
+            document.getElementById('enemySelect').innerHTML = ENEMIES.map((e, i) => {
+                const plan = COMBAT_PLANS[i];
+                const unlocked = enemyUnlocked(i);
+                const wins = gameState.combat.defeated[i] || 0;
+                const rewardedToday = gameState.combat.lastWin[i] === todayKey();
+                let status = unlocked ? (wins ? `✓ Vaincu ×${wins}` : 'Disponible') : '🔒 Bats l\'ennemi précédent';
+                const advice = power < e.power ? ` • Puissance conseillée : ${e.power}` : '';
+                return `<div class="enemy-card ${unlocked ? '' : 'locked'}">
+                    <div class="enemy-top">
+                        <div>
+                            <div class="enemy-name">${e.name}</div>
+                            <div class="enemy-format">${plan.rounds} rounds × ${plan.roundSec / 60} min • repos ${plan.restSec} s • ~${planMinutes(plan)} min</div>
+                        </div>
+                        <div class="enemy-status">${status}</div>
+                    </div>
+                    <div class="enemy-focus">🎯 ${plan.focus}${plan.finisher ? ' • Finisher : ' + plan.finisher.text : ''}</div>
+                    <div class="enemy-bottom">
+                        <span class="enemy-reward">${rewardedToday ? 'Déjà récompensé aujourd\'hui' : `Victoire : +${e.xp} XP • Essence +${essenceSum(e.essence)}`}${advice}</span>
+                        <button class="btn-practice" ${unlocked ? '' : 'disabled'} onclick="startFight(${i})">⚔️ Affronter</button>
+                    </div>
+                </div>`;
+            }).join('');
+
+            document.getElementById('movesList').innerHTML = MOVES.map(m => `<div class="move-item"><strong>${m.name}</strong><span>${m.how}</span></div>`).join('');
+            const voice = document.getElementById('voiceToggle');
+            if (voice) voice.checked = gameState.combat.voice !== false;
+        }
+
+        // ----- Déroulement du combat -----
+        const fight = { idx: -1, segs: [], total: 0, roundTotal: 0, elapsed: 0, paused: false, timer: null, lastSeg: -1, lastCall: '' };
+
+        function speak(text) {
+            if (gameState.combat.voice === false || !('speechSynthesis' in window)) return;
+            try {
+                speechSynthesis.cancel();
+                const u = new SpeechSynthesisUtterance(text);
+                u.lang = 'fr-FR';
+                u.rate = 1.05;
+                speechSynthesis.speak(u);
+            } catch (e) {
+                // Synthèse vocale indisponible
+            }
+        }
+
+        let audioCtx = null;
+        function beep(freq = 880, dur = 0.15, count = 1) {
+            try {
+                audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+                for (let i = 0; i < count; i++) {
+                    const t = audioCtx.currentTime + i * (dur + 0.12);
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.frequency.value = freq;
+                    gain.gain.setValueAtTime(0.2, t);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+                    osc.connect(gain).connect(audioCtx.destination);
+                    osc.start(t);
+                    osc.stop(t + dur);
+                }
+            } catch (e) {
+                // Pas d'audio
+            }
+        }
+
+        function setVoice(on) {
+            gameState.combat.voice = on;
+            saveGame();
+            if (!on && 'speechSynthesis' in window) speechSynthesis.cancel();
+        }
+
+        function startFight(idx) {
+            if (!enemyUnlocked(idx)) return;
+            const plan = COMBAT_PLANS[idx];
+            fight.idx = idx;
+            fight.segs = buildFightSegments(plan);
+            fight.total = fight.segs.reduce((n, s) => n + s.sec, 0);
+            fight.roundTotal = fight.segs.filter(s => s.kind === 'round' || s.kind === 'finisher').reduce((n, s) => n + s.sec, 0);
+            fight.elapsed = 0;
+            fight.paused = false;
+            fight.lastSeg = -1;
+            fight.lastCall = '';
+
+            document.getElementById('fightEnemy').textContent = ENEMIES[idx].name;
+            document.getElementById('fightPause').textContent = 'Pause';
+            document.getElementById('fightPause').style.display = '';
+            document.getElementById('fightQuit').textContent = 'Abandonner';
+            document.getElementById('fightQuit').style.display = '';
+            document.getElementById('fightWin').style.display = 'none';
+            document.getElementById('fightOverlay').classList.add('show');
+            document.body.style.overflow = 'hidden';
+
+            beep(660, 0.1, 1);
+            fightTick();
+            clearInterval(fight.timer);
+            fight.timer = setInterval(() => {
+                if (fight.paused) return;
+                fight.elapsed++;
+                fightTick();
+            }, 1000);
+        }
+
+        function fightTick() {
+            if (fight.idx < 0) return;
+            if (fight.elapsed >= fight.total) {
+                endFight();
+                return;
+            }
+            // Segment en cours
+            let t = fight.elapsed;
+            let si = 0;
+            while (t >= fight.segs[si].sec) { t -= fight.segs[si].sec; si++; }
+            const seg = fight.segs[si];
+            const remaining = seg.sec - t;
+
+            // Vie de l'ennemi : baisse uniquement pendant les rounds et le finisher
+            const fought = fight.segs.slice(0, si).filter(s => s.kind === 'round' || s.kind === 'finisher').reduce((n, s) => n + s.sec, 0)
+                + ((seg.kind === 'round' || seg.kind === 'finisher') ? t : 0);
+            const hp = Math.max(0, 100 - fought / fight.roundTotal * 100);
+            document.getElementById('fightHp').style.width = hp + '%';
+            document.getElementById('fightHpText').textContent = `${Math.ceil(hp)} %`;
+
+            document.getElementById('fightPhase').textContent = seg.label;
+            document.getElementById('fightPhase').className = 'fight-phase phase-' + seg.kind;
+            document.getElementById('fightTimer').textContent = formatTime(remaining);
+            document.getElementById('fightTotal').textContent = `Temps restant total : ${formatTime(fight.total - fight.elapsed)}`;
+
+            // Consigne en cours (change toutes les `every` secondes) + 10 dernières secondes
+            let call = seg.calls[Math.floor(t / seg.every) % seg.calls.length];
+            if (seg.kind === 'round' && remaining <= 10) call = 'Dix dernières secondes : rafale, tout donner !';
+            const next = fight.segs[si + 1];
+            document.getElementById('fightCall').textContent = call;
+            document.getElementById('fightNext').textContent = next ? `Ensuite : ${next.label} (${formatTime(next.sec)})` : 'Dernière étape';
+
+            if (si !== fight.lastSeg) {
+                fight.lastSeg = si;
+                if (seg.kind === 'round') beep(880, 0.15, 3);
+                else if (seg.kind === 'rest') beep(440, 0.6, 1);
+                else beep(660, 0.2, 2);
+                const intro = seg.kind === 'round' ? `${seg.label.replace('/', ' sur ')}. Combat !` : seg.label.toLowerCase();
+                speak(`${intro}. ${call}`);
+                fight.lastCall = call;
+            } else if (call !== fight.lastCall) {
+                fight.lastCall = call;
+                speak(call);
+            }
+            if (seg.kind === 'rest' && remaining === 10) beep(660, 0.1, 2);
+        }
+
+        function toggleFightPause() {
+            fight.paused = !fight.paused;
+            document.getElementById('fightPause').textContent = fight.paused ? 'Reprendre' : 'Pause';
+            if (fight.paused && 'speechSynthesis' in window) speechSynthesis.cancel();
+        }
+
+        function endFight() {
+            clearInterval(fight.timer);
+            fight.timer = null;
+            beep(523, 0.4, 3);
+            speak('Victoire ! Ennemi vaincu.');
+            document.getElementById('fightHp').style.width = '0%';
+            document.getElementById('fightHpText').textContent = '0 %';
+            document.getElementById('fightPhase').textContent = 'VICTOIRE';
+            document.getElementById('fightPhase').className = 'fight-phase phase-round';
+            document.getElementById('fightTimer').textContent = '0:00';
+            document.getElementById('fightCall').textContent = `${ENEMIES[fight.idx].name} est vaincu. Tu as tenu toute la séance !`;
+            document.getElementById('fightNext').textContent = '';
+            document.getElementById('fightPause').style.display = 'none';
+            document.getElementById('fightQuit').style.display = 'none';
+            document.getElementById('fightWin').style.display = '';
+        }
+
+        function closeFight() {
+            const abandoned = fight.timer !== null;
+            clearInterval(fight.timer);
+            fight.timer = null;
+            if ('speechSynthesis' in window) speechSynthesis.cancel();
+            document.getElementById('fightOverlay').classList.remove('show');
+            document.body.style.overflow = '';
+            if (abandoned && fight.idx >= 0) {
+                document.getElementById('battleResult').innerHTML = `<span style="color: #e24b4a; font-size: 1.2rem; font-weight: 700;">COMBAT ABANDONNÉ</span><br>${ENEMIES[fight.idx].name} s'est échappé... Reviens quand tu seras prêt.`;
+            }
+            fight.idx = -1;
+        }
+
+        function claimVictory() {
+            const idx = fight.idx;
+            if (idx < 0 || fight.elapsed < fight.total) return;
+            const enemy = ENEMIES[idx];
+            const today = todayKey();
+            const firstToday = gameState.combat.lastWin[idx] !== today;
+            fight.timer = null;
+            closeFight();
+
+            gameState.combat.defeated[idx] = (gameState.combat.defeated[idx] || 0) + 1;
+            gameState.combat.lastWin[idx] = today;
+            gameState.wins++;
+            gameState.stats.force += 2;
+            gameState.stats.endurance += 3;
+            gameState.stats.vitesse += 3;
+
+            let reward = '';
+            if (firstToday) {
+                grantRewards(enemy.xp, enemy.essence);
+                reward = `<br><br>Récompenses :<br>+${enemy.xp} XP<br>+${essenceSum(enemy.essence)} Essence<br>+2 Force • +3 Endurance • +3 Vitesse`;
+            } else {
+                reward = '<br><br>Déjà récompensé aujourd\'hui : +2 Force • +3 Endurance • +3 Vitesse pour l\'effort.';
+            }
+            document.getElementById('battleResult').innerHTML = `<span style="color: #4caf50; font-size: 1.3rem; font-weight: 700;">⚡ VICTOIRE ! ⚡</span><br>Tu as vaincu ${enemy.name} !${reward}`;
+            if (ENEMIES[idx + 1] && gameState.combat.defeated[idx] === 1) {
+                showUnlock('Nouvel adversaire', `${ENEMIES[idx + 1].name} t'attend dans l'arène.`);
+            }
+            processProgress();
+            render();
+        }
+
+        // ================= MANIFESTATION : mesurer les effets en soi =================
+        const TESTS = [
+            { id: 'pouls', name: 'Pouls au repos', unit: 'bpm', better: 'down', min: 30, max: 200, step: 1,
+              how: 'Le matin au réveil, avant de te lever : compte tes battements au poignet ou au cou pendant 60 secondes.',
+              meaning: 'Il baisse avec l\'endurance et la pratique respiratoire. Gagner 5 bpm en quelques mois est un vrai signe de transformation.' },
+            { id: 'coherence', name: 'Calme à volonté (baisse du pouls)', unit: 'bpm', better: 'up', min: -30, max: 60, step: 1,
+              how: 'Mesure ton pouls sur 60 s, fais la leçon 1 du Grimoire (cohérence cardiaque, 5 min), puis remesure. Note la différence : pouls avant − pouls après.',
+              meaning: 'Montre ta capacité à apaiser ton système nerveux par le souffle. Plus l\'écart grandit, plus tu maîtrises ton énergie intérieure.' },
+            { id: 'tummo', name: 'Feu intérieur (chaleur des mains)', unit: '°C', better: 'up', min: -10, max: 15, step: 0.1,
+              how: 'Avec un thermomètre (infrarouge, ou digital tenu 1 min dans la paume fermée), mesure ta paume juste avant puis juste après la leçon Tummo. Note la différence. Pour comparer honnêtement, fais aussi un jour une mesure témoin : 15 min assis sans pratiquer.',
+              meaning: 'C\'est la manifestation physique la plus nette de toute la Voie : une vraie chaleur produite par ta pratique. Si l\'écart dépasse nettement celui de la mesure témoin, c\'est ta pratique qui le produit.' },
+            { id: 'bolt', name: 'Pause de contrôle (souffle)', unit: 's', better: 'up', min: 1, max: 180, step: 0.1, tool: 'stopwatch',
+              how: 'Assis, respire normalement 1 min. Après une expiration normale, pince ton nez et lance le chrono. Arrête au PREMIER besoin de respirer (pas au maximum), puis reprends calmement.',
+              meaning: 'Test BOLT (méthode Buteyko). Moins de 20 s : respiration à travailler ; 25 à 40 s : bon ; plus de 40 s : excellent.',
+              safety: 'Jamais dans l\'eau ni debout. Ne force pas : c\'est le premier besoin qui compte.' },
+            { id: 'reaction', name: 'Temps de réaction', unit: 'ms', better: 'down', min: 100, max: 1000, step: 1, tool: 'reaction',
+              how: 'Test intégré : touche la zone dès qu\'elle devient verte. Moyenne de 5 essais. Fais-le toujours sur le même appareil pour comparer.',
+              meaning: 'Ta vitesse de réflexe, entraînée par les combats et le regard périphérique. Autour de 250 ms est la moyenne ; sous 200 ms, c\'est très rapide.' },
+            { id: 'flamme', name: 'Image intérieure de la flamme', unit: 's', better: 'up', min: 1, max: 600, step: 0.1, tool: 'stopwatch',
+              how: 'Après la leçon Trataka, ferme les yeux et chronomètre combien de temps l\'image de la flamme reste visible entre tes sourcils.',
+              meaning: 'Mesure ta concentration et ta capacité de visualisation, la base de toute manifestation par l\'esprit.' },
+            { id: 'pompesmax', name: 'Pompes d\'affilée (max)', unit: 'pompes', better: 'up', min: 0, max: 300, step: 1,
+              how: 'Un maximum de pompes propres sans t\'arrêter, une fois par semaine au plus.',
+              meaning: 'Ta Force réelle. C\'est la version mesurée de l\'attribut Force du jeu.' },
+            { id: 'gainage', name: 'Gainage max', unit: 's', better: 'up', min: 1, max: 1200, step: 1, tool: 'stopwatch',
+              how: 'Planche sur les avant-bras, corps aligné, jusqu\'à ce que la position se dégrade.',
+              meaning: 'Ton endurance de base et ta stabilité, qui servent aussi pour la posture de l\'Arbre.' }
+        ];
+
+        const FEELINGS = [
+            { key: 'chaleur', name: 'Chaleur' },
+            { key: 'vibrations', name: 'Picotements / vibrations' },
+            { key: 'calme', name: 'Calme' },
+            { key: 'energie', name: 'Énergie' }
+        ];
+
+        const CHART_LINE = '#9d97ff';
+        const CHART_SURFACE = '#1b1533';
+
+        function formatValue(v, unit) {
+            return `${formatNum(v)} ${unit}`;
+        }
+
+        function shortDate(key) {
+            const [y, m, d] = key.split('-');
+            return `${d}/${m}`;
+        }
+
+        // Graphique ligne, une seule série (pas de légende : le titre nomme la série)
+        function lineChart(points, unit, ariaLabel) {
+            const W = 320, H = 130, L = 38, R = 14, T = 14, B = 22;
+            if (points.length === 0) return '<div class="chart-empty">Aucune mesure pour l\'instant.</div>';
+            const values = points.map(p => p.value);
+            let lo = Math.min(...values), hi = Math.max(...values);
+            if (lo === hi) { lo -= 1; hi += 1; }
+            const pad = (hi - lo) * 0.15;
+            lo -= pad; hi += pad;
+            const x = i => points.length === 1 ? L + (W - L - R) / 2 : L + i * (W - L - R) / (points.length - 1);
+            const y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+            const path = points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join(' ');
+            const area = points.length > 1 ? `${path} L${x(points.length - 1).toFixed(1)},${H - B} L${x(0).toFixed(1)},${H - B} Z` : '';
+            const last = points[points.length - 1];
+            const fmtAxis = v => formatNum(Math.round(v * 10) / 10);
+            return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${ariaLabel}">
+                <line x1="${L}" x2="${W - R}" y1="${T}" y2="${T}" class="grid"/>
+                <line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" class="grid"/>
+                <text x="${L - 6}" y="${T + 4}" class="axis" text-anchor="end">${fmtAxis(hi)}</text>
+                <text x="${L - 6}" y="${H - B + 4}" class="axis" text-anchor="end">${fmtAxis(lo)}</text>
+                <text x="${x(0)}" y="${H - 6}" class="axis" text-anchor="${points.length === 1 ? 'middle' : 'start'}">${shortDate(points[0].date)}</text>
+                ${points.length > 1 ? `<text x="${x(points.length - 1)}" y="${H - 6}" class="axis" text-anchor="end">${shortDate(last.date)}</text>` : ''}
+                ${area ? `<path d="${area}" fill="${CHART_LINE}" fill-opacity="0.1"/>` : ''}
+                ${points.length > 1 ? `<path d="${path}" fill="none" stroke="${CHART_LINE}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` : ''}
+                ${points.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.value)}" r="4" fill="${CHART_LINE}" stroke="${CHART_SURFACE}" stroke-width="2"/>`).join('')}
+                <text x="${Math.min(x(points.length - 1), W - R)}" y="${y(last.value) - 9}" class="value-label" text-anchor="${points.length === 1 ? 'middle' : 'end'}">${formatValue(last.value, unit)}</text>
+                ${points.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.value)}" r="12" fill="transparent" class="hit" data-tip="${shortDate(p.date)} : ${formatValue(p.value, unit)}"/>`).join('')}
+            </svg>`;
+        }
+
+        function testSummary(test, entries) {
+            if (entries.length === 0) return '';
+            const first = entries[0].value, last = entries[entries.length - 1].value;
+            const best = test.better === 'up' ? Math.max(...entries.map(e => e.value)) : Math.min(...entries.map(e => e.value));
+            let trend = '';
+            if (entries.length > 1) {
+                const diff = last - first;
+                const good = test.better === 'up' ? diff > 0 : diff < 0;
+                const word = diff === 0 ? 'stable' : (good ? 'en progrès' : 'en recul');
+                const cls = diff === 0 ? 'trend-flat' : (good ? 'trend-good' : 'trend-bad');
+                const icon = diff === 0 ? '→' : (diff > 0 ? '▲' : '▼');
+                trend = `<span class="trend ${cls}">${icon} ${diff > 0 ? '+' : ''}${formatNum(Math.round(diff * 10) / 10)} ${test.unit} depuis le début (${word})</span>`;
+            }
+            return `<div class="test-summary">
+                <span>Première : <strong>${formatValue(first, test.unit)}</strong></span>
+                <span>Dernière : <strong>${formatValue(last, test.unit)}</strong></span>
+                <span>Record : <strong>${formatValue(best, test.unit)}</strong></span>
+                ${trend}
+            </div>`;
+        }
+
+        function renderManifestation() {
+            const pending = {};
+            document.querySelectorAll('#testsList input').forEach(i => { if (i.value) pending[i.id] = i.value; });
+
+            document.getElementById('testsList').innerHTML = TESTS.map(test => {
+                const entries = gameState.measures[test.id] || [];
+                const toolBtn = test.tool === 'stopwatch'
+                    ? `<button class="btn-tool" onclick="openStopwatch('${test.id}')">⏱ Chrono</button>`
+                    : test.tool === 'reaction' ? `<button class="btn-tool" onclick="openReaction()">⚡ Lancer le test</button>` : '';
+                return `<div class="card test-card">
+                    <div class="test-name">${test.name}</div>
+                    <div class="test-how"><strong>Comment mesurer :</strong> ${test.how}</div>
+                    <div class="test-how"><strong>Ce que ça montre :</strong> ${test.meaning}</div>
+                    ${test.safety ? `<div class="test-how test-safety"><strong>Sécurité :</strong> ${test.safety}</div>` : ''}
+                    <div class="chart-wrap">${lineChart(entries, test.unit, `Évolution : ${test.name}`)}</div>
+                    ${testSummary(test, entries)}
+                    <div class="test-input">
+                        <input type="number" step="${test.step}" inputmode="decimal" id="measure-${test.id}" placeholder="${test.unit}" aria-label="Mesure : ${test.name}" onkeydown="if(event.key==='Enter') saveMeasure('${test.id}')">
+                        ${toolBtn}
+                        <button class="btn-save" onclick="saveMeasure('${test.id}')">Enregistrer</button>
+                    </div>
+                </div>`;
+            }).join('');
+
+            Object.keys(pending).forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = pending[id];
+            });
+
+            // Ressentis : moyenne par jour, un petit graphique par sensation
+            const feelings = gameState.feelings;
+            const byDay = {};
+            feelings.forEach(f => { (byDay[f.date] = byDay[f.date] || []).push(f); });
+            const days = Object.keys(byDay).sort().slice(-30);
+            document.getElementById('feelingsCharts').innerHTML = feelings.length === 0
+                ? '<div class="chart-empty">Termine une séance du Grimoire et note tes ressentis : ils apparaîtront ici, jour après jour.</div>'
+                : FEELINGS.map(fe => {
+                    const pts = days.map(d => ({ date: d, value: Math.round(byDay[d].reduce((n, f) => n + f[fe.key], 0) / byDay[d].length * 10) / 10 }));
+                    return `<div class="feeling-chart"><div class="feeling-name">${fe.name} <span>(0 à 10)</span></div><div class="chart-wrap">${lineChart(pts, '/10', `Évolution : ${fe.name}`)}</div></div>`;
+                }).join('');
+
+            document.getElementById('feelingsLog').innerHTML = feelings.slice(-6).reverse().map(f => {
+                const lesson = GRIMOIRE.find(l => l.id === f.lessonId);
+                return `<div class="log-row">
+                    <span class="log-date">${new Date(f.ts).toLocaleDateString('fr-FR')}</span>
+                    <span class="log-what">${lesson ? lesson.title : 'Séance'}${f.note ? ` — « ${escapeHtml(f.note)} »` : ''}</span>
+                    <span class="log-points" style="color:#b3b3ff">${FEELINGS.map(fe => `${fe.name.split(' ')[0]} ${f[fe.key]}`).join(' • ')}</span>
+                </div>`;
+            }).join('');
+        }
+
+        function saveMeasure(testId, forcedValue) {
+            const test = TESTS.find(t => t.id === testId);
+            const input = document.getElementById('measure-' + testId);
+            const value = forcedValue !== undefined ? forcedValue : parseFloat(String(input.value).replace(',', '.'));
+            if (isNaN(value)) { input.focus(); return; }
+            if (value < test.min || value > test.max) {
+                showUnlock('Valeur inhabituelle', `Pour « ${test.name} », entre une valeur entre ${test.min} et ${test.max} ${test.unit}.`);
+                return;
+            }
+            const list = gameState.measures[testId] = gameState.measures[testId] || [];
+            const today = todayKey();
+            const existing = list.find(e => e.date === today);
+            const isNewDay = !existing;
+            if (existing) existing.value = value; else list.push({ date: today, ts: Date.now(), value });
+            if (input) input.value = '';
+            if (isNewDay) {
+                grantRewards(10, { nen: 1, ki: 1, grace: 1, esoteric: 2 });
+                processProgress();
+            }
+            render();
+        }
+
+        // Infobulle des graphiques (survol ou toucher)
+        document.addEventListener('pointerover', e => {
+            const tip = document.getElementById('chartTip');
+            if (!tip) return;
+            if (e.target.classList && e.target.classList.contains('hit')) {
+                const r = e.target.getBoundingClientRect();
+                tip.textContent = e.target.dataset.tip;
+                tip.style.display = 'block';
+                tip.style.left = `${Math.min(window.innerWidth - tip.offsetWidth - 8, Math.max(8, r.left + r.width / 2 - tip.offsetWidth / 2))}px`;
+                tip.style.top = `${r.top - tip.offsetHeight - 6}px`;
+            } else {
+                tip.style.display = 'none';
+            }
+        });
+
+        // ----- Outils : chronomètre et test de réflexes -----
+        const tool = { mode: null, testId: null, start: 0, raf: null, running: false, trials: [], state: 'idle', timeout: null };
+
+        function openTool(title, html) {
+            document.getElementById('toolTitle').textContent = title;
+            document.getElementById('toolBody').innerHTML = html;
+            document.getElementById('toolOverlay').classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeTool() {
+            cancelAnimationFrame(tool.raf);
+            clearTimeout(tool.timeout);
+            tool.running = false;
+            tool.mode = null;
+            document.getElementById('toolOverlay').classList.remove('show');
+            document.body.style.overflow = '';
+        }
+
+        function openStopwatch(testId) {
+            const test = TESTS.find(t => t.id === testId);
+            tool.mode = 'stopwatch';
+            tool.testId = testId;
+            tool.running = false;
+            openTool(test.name, `
+                <div class="tool-help">${test.how}</div>
+                <div class="session-timer" id="swTime">0,0 s</div>
+                <div class="session-buttons">
+                    <button class="primary" id="swBtn" onclick="toggleStopwatch()">Démarrer</button>
+                    <button onclick="closeTool()">Annuler</button>
+                </div>`);
+        }
+
+        function toggleStopwatch() {
+            const btn = document.getElementById('swBtn');
+            if (!tool.running) {
+                tool.running = true;
+                tool.start = performance.now();
+                btn.textContent = 'Stop';
+                const loop = () => {
+                    if (!tool.running) return;
+                    document.getElementById('swTime').textContent = `${formatNum(Math.floor((performance.now() - tool.start) / 100) / 10)} s`;
+                    tool.raf = requestAnimationFrame(loop);
+                };
+                loop();
+            } else {
+                tool.running = false;
+                const secs = Math.round((performance.now() - tool.start) / 100) / 10;
+                document.getElementById('swTime').textContent = `${formatNum(secs)} s`;
+                const testId = tool.testId;
+                closeTool();
+                saveMeasure(testId, secs);
+                showUnlock('Mesure enregistrée', `${TESTS.find(t => t.id === testId).name} : ${formatNum(secs)} s`);
+            }
+        }
+
+        function openReaction() {
+            tool.mode = 'reaction';
+            tool.trials = [];
+            openTool('Temps de réaction', `
+                <div class="tool-help">Touche la zone (ou appuie sur Espace) dès qu'elle devient <strong>verte</strong>. 5 essais.</div>
+                <button class="reaction-zone" id="reactionZone" onpointerdown="reactionHit()">Touche pour commencer</button>
+                <div class="tool-help" id="reactionInfo">Essai 0/5</div>
+                <div class="session-buttons"><button onclick="closeTool()">Annuler</button></div>`);
+            tool.state = 'idle';
+        }
+
+        function reactionArm() {
+            const zone = document.getElementById('reactionZone');
+            tool.state = 'waiting';
+            zone.className = 'reaction-zone waiting';
+            zone.textContent = 'Attends le vert…';
+            tool.timeout = setTimeout(() => {
+                tool.state = 'go';
+                tool.start = performance.now();
+                zone.className = 'reaction-zone go';
+                zone.textContent = 'MAINTENANT !';
+            }, 1200 + Math.random() * 2800);
+        }
+
+        function reactionHit() {
+            const zone = document.getElementById('reactionZone');
+            if (!zone) return;
+            if (tool.state === 'idle' || tool.state === 'result') {
+                reactionArm();
+            } else if (tool.state === 'waiting') {
+                clearTimeout(tool.timeout);
+                tool.state = 'result';
+                zone.className = 'reaction-zone early';
+                zone.textContent = 'Trop tôt ! Touche pour recommencer cet essai';
+            } else if (tool.state === 'go') {
+                const ms = Math.round(performance.now() - tool.start);
+                tool.trials.push(ms);
+                tool.state = 'result';
+                document.getElementById('reactionInfo').textContent = `Essai ${tool.trials.length}/5 • ${tool.trials.join(' ms, ')} ms`;
+                if (tool.trials.length >= 5) {
+                    const avg = Math.round(tool.trials.reduce((n, v) => n + v, 0) / tool.trials.length);
+                    closeTool();
+                    saveMeasure('reaction', avg);
+                    showUnlock('Test terminé', `Temps de réaction moyen : ${avg} ms`);
+                    return;
+                }
+                zone.className = 'reaction-zone';
+                zone.textContent = `${ms} ms — touche pour l'essai suivant`;
+            }
+        }
+
+        document.addEventListener('keydown', e => {
+            if (tool.mode === 'reaction' && e.code === 'Space') { e.preventDefault(); reactionHit(); }
+            if (tool.mode === 'stopwatch' && e.code === 'Space') { e.preventDefault(); toggleStopwatch(); }
+        });
+
+        // ================= GRIMOIRE : logique =================
+        function lessonSessions(id) {
+            return gameState.grimoire.sessions[id] || 0;
+        }
+
+        function lessonUnlocked(index) {
+            return index === 0 || lessonSessions(GRIMOIRE[index - 1].id) >= LESSON_UNLOCK_SESSIONS;
+        }
+
+        function lessonDoneToday(id) {
+            return gameState.grimoire.lastDone[id] === todayKey();
+        }
+
+        function lessonXp(lesson) {
+            return 10 + lesson.minutes * 3;
+        }
+
+        function essenceSum(e) {
+            return e.nen + e.ki + e.grace + e.esoteric;
+        }
+
+        const CHAKRA_COLORS = ['#e53935', '#fb8c00', '#fdd835', '#43a047', '#1e88e5', '#3949ab', '#ab47bc'];
+
+        function lessonBodyHtml(lesson, index) {
+            const sessions = lessonSessions(lesson.id);
+            const unlocked = lessonUnlocked(index);
+            const doneToday = lessonDoneToday(lesson.id);
+
+            let html = `<p>${lesson.theory}</p>`;
+
+            if (lesson.table) {
+                html += `<div class="chakra-table-wrap"><table class="chakra-table">
+                    <thead><tr><th>Chakra</th><th>Nom</th><th>Emplacement</th><th>Couleur</th><th>Son</th><th>Qualités</th></tr></thead>
+                    <tbody>${lesson.table.map((r, i) => `<tr><td><span class="chakra-dot" style="background:${CHAKRA_COLORS[i]}"></span>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td><strong>${r[4]}</strong></td><td>${r[5]}</td></tr>`).join('')}</tbody>
+                </table></div>`;
+            }
+
+            if (lesson.breath) {
+                const b = lesson.breath;
+                const parts = [`inspire ${b.inhale} s`];
+                if (b.hold) parts.push(`retiens ${b.hold} s`);
+                parts.push(`expire ${b.exhale} s`);
+                if (b.holdOut) parts.push(`poumons vides ${b.holdOut} s`);
+                html += `<h4>Rythme respiratoire</h4><p>${parts.join(' → ')} (guidé pendant la séance).</p>`;
+            }
+
+            html += `<h4>Pratique — étape par étape</h4><ol>${lesson.steps.map(s => `<li>${s}</li>`).join('')}</ol>`;
+            html += `<div class="lesson-note note-feel"><strong>Ce que tu peux ressentir</strong>${lesson.feel}</div>`;
+            html += `<div class="lesson-note note-reality"><strong>Ce qu'on sait vraiment</strong>${lesson.reality}</div>`;
+            if (lesson.safety) {
+                html += `<div class="lesson-note note-safety"><strong>Sécurité</strong>${lesson.safety}</div>`;
+            }
+
+            let label = `▶ Commencer la séance (${lesson.minutes} min)`;
+            let disabled = '';
+            if (!unlocked) {
+                label = `🔒 Pratique ${LESSON_UNLOCK_SESSIONS} fois la leçon précédente`;
+                disabled = 'disabled';
+            }
+            const rewardText = doneToday
+                ? 'Déjà récompensée aujourd\'hui : tu peux la refaire librement.'
+                : `Récompense (1×/jour) : +${lessonXp(lesson)} XP • Essence +${essenceSum(lesson.essence)}`;
+
+            html += `<div class="lesson-actions">
+                <button class="btn-practice" ${disabled} onclick="startSession(${lesson.id})">${label}</button>
+                <span class="lesson-reward">${unlocked ? rewardText : ''}</span>
+            </div>
+            <div class="lesson-reward" style="margin-top:0.75rem;">Maîtrise : ${Math.min(sessions, LESSON_MASTERY_SESSIONS)}/${LESSON_MASTERY_SESSIONS} jours de pratique</div>
+            <div class="mastery-bar"><div class="mastery-fill" style="width:${Math.min(100, sessions / LESSON_MASTERY_SESSIONS * 100)}%"></div></div>`;
+            return html;
+        }
+
+        function renderGrimoire() {
+            const g = gameState.grimoire;
+            const mastered = GRIMOIRE.filter(l => lessonSessions(l.id) >= LESSON_MASTERY_SESSIONS).length;
+            const streakAlive = g.lastPracticeDay === todayKey() || g.lastPracticeDay === yesterdayKey();
+
+            document.getElementById('grimoireTotal').textContent = g.totalSessions;
+            document.getElementById('grimoireMastered').textContent = `${mastered}/${GRIMOIRE.length}`;
+            document.getElementById('grimoireStreak').textContent = streakAlive ? g.streak : 0;
+            document.getElementById('practiceSessions').textContent = g.totalSessions;
+            document.getElementById('practiceStreak').textContent = streakAlive ? g.streak : 0;
+
+            // Conserver les leçons ouvertes entre deux rendus
+            const openIds = new Set([...document.querySelectorAll('.lesson[open]')].map(d => d.dataset.id));
+
+            document.getElementById('grimoireChapters').innerHTML = GRIMOIRE_CHAPTERS.map(ch => {
+                const lessons = GRIMOIRE.map((l, i) => ({ l, i })).filter(x => x.l.chapter === ch.id);
+                return `<div class="chapter" style="--chapter-color:${ch.color}">
+                    <div class="chapter-header">
+                        <span class="chapter-num" style="color:${ch.color}">CHAPITRE ${ch.id}</span>
+                        <span class="chapter-name">${ch.name}</span>
+                        <span class="chapter-sub">${ch.sub}</span>
+                    </div>
+                    ${lessons.map(({ l, i }) => {
+                        const sessions = lessonSessions(l.id);
+                        const unlocked = lessonUnlocked(i);
+                        const isMastered = sessions >= LESSON_MASTERY_SESSIONS;
+                        let meta = `${l.minutes} min • `;
+                        if (!unlocked) meta += '🔒 Verrouillée (lecture libre)';
+                        else if (isMastered) meta += '✦ Maîtrisée';
+                        else meta += `${sessions}/${LESSON_MASTERY_SESSIONS} jours`;
+                        if (lessonDoneToday(l.id)) meta += ' • <span class="done-today">✓ pratiquée aujourd\'hui</span>';
+                        return `<details class="lesson ${unlocked ? '' : 'locked'} ${isMastered ? 'mastered' : ''}" data-id="${l.id}" ${openIds.has(String(l.id)) ? 'open' : ''}>
+                            <summary>
+                                <span class="lesson-index">${i + 1}</span>
+                                <span class="lesson-head">
+                                    <div class="lesson-title">${l.title}</div>
+                                    <div class="lesson-meta">${meta}</div>
+                                </span>
+                                <span class="lesson-chevron">▶</span>
+                            </summary>
+                            <div class="lesson-body">${lessonBodyHtml(l, i)}</div>
+                        </details>`;
+                    }).join('')}
+                </div>`;
+            }).join('');
+        }
+
+        function yesterdayKey() {
+            const d = new Date();
+            d.setDate(d.getDate() - 1);
+            return todayKey(d);
+        }
+
+        // ----- Séance guidée -----
+        const session = { lesson: null, total: 0, elapsed: 0, paused: false, timer: null, phase: null };
+
+        function startSession(id) {
+            const index = GRIMOIRE.findIndex(l => l.id === id);
+            const lesson = GRIMOIRE[index];
+            if (!lesson || !lessonUnlocked(index)) return;
+
+            session.lesson = lesson;
+            session.total = lesson.minutes * 60;
+            session.elapsed = 0;
+            session.paused = false;
+            session.phase = null;
+
+            document.getElementById('sessionTitle').textContent = lesson.title;
+            document.getElementById('sessionPause').textContent = 'Pause';
+            document.getElementById('sessionPause').style.display = '';
+            document.getElementById('sessionQuit').textContent = 'Abandonner';
+            document.getElementById('sessionValidate').style.display = 'none';
+            document.getElementById('sessionFeelings').style.display = 'none';
+            document.querySelector('#sessionOverlay .breath-zone').style.display = '';
+
+            const circle = document.getElementById('breathCircle');
+            circle.classList.toggle('free', !lesson.breath);
+            circle.style.transitionDuration = '0s';
+            circle.style.transform = '';
+
+            document.getElementById('sessionOverlay').classList.add('show');
+            document.body.style.overflow = 'hidden';
+            sessionTick();
+            clearInterval(session.timer);
+            session.timer = setInterval(() => {
+                if (session.paused) return;
+                session.elapsed++;
+                sessionTick();
+            }, 1000);
+        }
+
+        function formatTime(sec) {
+            const s = Math.max(0, sec);
+            return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+        }
+
+        function sessionTick() {
+            const lesson = session.lesson;
+            const remaining = session.total - session.elapsed;
+            document.getElementById('sessionTimer').textContent = formatTime(remaining);
+
+            // Étape en cours : le temps est réparti sur les étapes
+            const stepIdx = Math.min(lesson.steps.length - 1, Math.floor(session.elapsed / (session.total / lesson.steps.length)));
+            document.getElementById('sessionStepNum').textContent = `Étape ${stepIdx + 1}/${lesson.steps.length}`;
+            document.getElementById('sessionStep').textContent = lesson.steps[stepIdx].replace(/^\d+\.\s*/, '');
+
+            updateBreath();
+
+            if (remaining <= 0) finishSession();
+        }
+
+        function updateBreath() {
+            const b = session.lesson.breath;
+            const label = document.getElementById('breathLabel');
+            const circle = document.getElementById('breathCircle');
+            if (!b) {
+                label.textContent = 'RESPIRE';
+                return;
+            }
+            const phases = [
+                ['INSPIRE', b.inhale, 1],
+                ['RETIENS', b.hold, 1],
+                ['EXPIRE', b.exhale, 0.45],
+                ['VIDE', b.holdOut, 0.45]
+            ].filter(p => p[1] > 0);
+            const cycle = phases.reduce((n, p) => n + p[1], 0);
+            let t = session.elapsed % cycle;
+            let idx = 0;
+            while (t >= phases[idx][1]) { t -= phases[idx][1]; idx++; }
+            const [name, duration, scale] = phases[idx];
+            label.textContent = `${name} ${duration - t}`;
+            const phaseKey = `${Math.floor(session.elapsed / cycle)}-${idx}`;
+            if (session.phase !== phaseKey && t === 0) {
+                session.phase = phaseKey;
+                circle.style.transitionDuration = `${duration}s`;
+                circle.style.transform = `scale(${scale})`;
+            }
+        }
+
+        function toggleSessionPause() {
+            session.paused = !session.paused;
+            document.getElementById('sessionPause').textContent = session.paused ? 'Reprendre' : 'Pause';
+            const circle = document.getElementById('breathCircle');
+            circle.style.animationPlayState = session.paused ? 'paused' : 'running';
+        }
+
+        function playGong() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                [196, 392, 588].forEach((freq, i) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.frequency.value = freq;
+                    gain.gain.setValueAtTime(0.25 / (i + 1), ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 4);
+                    osc.connect(gain).connect(ctx.destination);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 4);
+                });
+            } catch (e) {
+                // Pas d'audio disponible : la séance se termine en silence
+            }
+        }
+
+        function finishSession() {
+            clearInterval(session.timer);
+            session.timer = null;
+            playGong();
+            document.getElementById('breathLabel').textContent = 'TERMINÉ';
+            document.getElementById('sessionStepNum').textContent = '';
+            document.getElementById('sessionStep').textContent = 'Séance terminée. Reste quelques instants immobile, observe ce qui a changé en toi, puis note tes ressentis (0 = rien, 10 = très fort).';
+            FEELINGS.forEach(f => {
+                document.getElementById('feel-' + f.key).value = 0;
+                document.getElementById('feel-' + f.key + '-v').textContent = '0';
+            });
+            document.getElementById('feel-note').value = '';
+            document.getElementById('sessionFeelings').style.display = '';
+            document.querySelector('#sessionOverlay .breath-zone').style.display = 'none';
+            document.getElementById('sessionPause').style.display = 'none';
+            document.getElementById('sessionQuit').textContent = 'Fermer sans valider';
+            document.getElementById('sessionValidate').style.display = '';
+        }
+
+        function closeSession() {
+            clearInterval(session.timer);
+            session.timer = null;
+            session.lesson = null;
+            document.getElementById('sessionOverlay').classList.remove('show');
+            document.body.style.overflow = '';
+        }
+
+        function validateSession() {
+            const lesson = session.lesson;
+            if (!lesson || session.elapsed < session.total) return;
+            const entry = { date: todayKey(), ts: Date.now(), lessonId: lesson.id, note: document.getElementById('feel-note').value.trim().slice(0, 300) };
+            FEELINGS.forEach(f => { entry[f.key] = parseInt(document.getElementById('feel-' + f.key).value, 10) || 0; });
+            gameState.feelings.push(entry);
+            gameState.feelings = gameState.feelings.slice(-500);
+            closeSession();
+            completeLesson(lesson);
+        }
+
+        // Une séance complète compte au maximum une fois par jour et par leçon
+        function completeLesson(lesson) {
+            const g = gameState.grimoire;
+            const today = todayKey();
+            if (g.lastDone[lesson.id] === today) {
+                showUnlock('Séance terminée', 'Cette leçon a déjà été récompensée aujourd\'hui. La pratique supplémentaire compte quand même pour toi !');
+                return;
+            }
+
+            g.lastDone[lesson.id] = today;
+            g.sessions[lesson.id] = lessonSessions(lesson.id) + 1;
+            g.totalSessions++;
+            if (g.lastPracticeDay !== today) {
+                g.streak = g.lastPracticeDay === yesterdayKey() ? g.streak + 1 : 1;
+                g.lastPracticeDay = today;
+            }
+
+            grantRewards(lessonXp(lesson), lesson.essence);
+            gameState.stats.intelligence += 1;
+            gameState.stats.endurance += 1;
+
+            const sessions = g.sessions[lesson.id];
+            const index = GRIMOIRE.findIndex(l => l.id === lesson.id);
+            showUnlock('Séance validée !', `+${lessonXp(lesson)} XP • Essence +${essenceSum(lesson.essence)} • ${lesson.title} : ${Math.min(sessions, LESSON_MASTERY_SESSIONS)}/${LESSON_MASTERY_SESSIONS}`);
+            if (sessions === LESSON_UNLOCK_SESSIONS && GRIMOIRE[index + 1]) {
+                showUnlock('Nouvelle leçon accessible', GRIMOIRE[index + 1].title);
+            }
+            if (sessions === LESSON_MASTERY_SESSIONS) {
+                showUnlock('Leçon maîtrisée ✦', `${lesson.title} fait désormais partie de toi.`);
+            }
+
+            processProgress();
+            render();
+        }
+
+        // ================= SAUVEGARDE (export / import) =================
+        async function exportSave() {
+            const json = JSON.stringify(gameState, null, 2);
+            const name = `awakening-sauvegarde-${todayKey()}.json`;
+            const file = new File([json], name, { type: 'application/json' });
+            // Sur téléphone : feuille de partage (Fichiers, Drive, mail...)
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                try {
+                    await navigator.share({ files: [file], title: 'Sauvegarde Awakening' });
+                    return;
+                } catch (e) {
+                    if (e.name === 'AbortError') return;
+                }
+            }
+            const url = URL.createObjectURL(file);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = name;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        function importSave(input) {
+            const file = input.files && input.files[0];
+            input.value = '';
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                let data;
+                try {
+                    data = JSON.parse(reader.result);
+                } catch (e) {
+                    data = null;
+                }
+                if (!data || typeof data !== 'object' || typeof data.level !== 'number' || !data.stats) {
+                    showUnlock('Fichier invalide', "Ce fichier n'est pas une sauvegarde Awakening.");
+                    return;
+                }
+                if (!confirm(`Remplacer ta progression actuelle par cette sauvegarde (niveau ${data.level}) ?`)) return;
+                gameState = createInitialState();
+                try {
+                    localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+                } catch (e) {
+                    // stockage indisponible : on charge quand même en mémoire
+                }
+                Object.assign(gameState, data);
+                loadGame();
+                resetPeriodicQuests();
+                render();
+                showUnlock('Sauvegarde importée', `Bon retour, chasseur de niveau ${gameState.level} !`);
+            };
+            reader.readAsText(file);
+        }
+
+        // Initialiser
+        loadGame();
+        resetPeriodicQuests();
+        render();
+
+        // Si la page reste ouverte après minuit, les quêtes se réinitialisent quand même
+        setInterval(() => { if (resetPeriodicQuests()) render(); }, 60 * 1000);
+
+        // Application installable et hors ligne (nécessite https ou localhost)
+        if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+            navigator.serviceWorker.register('sw.js').catch(() => {});
+        }
+    </script>
+</body>
+</html>
